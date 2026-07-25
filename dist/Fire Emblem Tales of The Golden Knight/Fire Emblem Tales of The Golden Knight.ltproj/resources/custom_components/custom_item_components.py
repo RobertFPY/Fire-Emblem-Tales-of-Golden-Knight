@@ -13,6 +13,7 @@ from app.engine.combat import playback as pb
 from app.engine.movement import movement_funcs
 from app.engine.source_type import SourceType
 import logging
+import inspect
 def ai_status_priority(unit, target, item, move, status_nid) -> float:
     if target and status_nid not in [skill.nid for skill in target.skills]:
         accuracy_term = utils.clamp(combat_calcs.compute_hit(unit, target, item, target.get_weapon(), "attack", (0, 0))/100., 0, 1)
@@ -1535,6 +1536,14 @@ def mari_book_learnable(mari, allowed=None) -> list:
         staff_wexp = 0
     _wr = DB.weapon_ranks.get_rank_from_wexp(staff_wexp)
     cap = _spell_rank_index(_wr.rank if _wr else 'E')
+    # Sequential gate: Mari may only learn one rank above her highest known spell,
+    # so she can't pick up rank D before E, C before D, etc. With no spells known
+    # yet, only rank E (index 0) is allowed.
+    rank_by_nid = {r.nid: _spell_rank_index(r.rank) for r in catalog}
+    known_indices = [rank_by_nid[n] for n in known if n in rank_by_nid]
+    seq_cap = (max(known_indices) + 1) if known_indices else 0
+    # Both the Staff weapon rank and the sequential progression must allow the spell.
+    cap = min(cap, seq_cap)
     result = []
     for r in catalog:
         if allowed is not None and r.nid not in allowed:
@@ -1546,14 +1555,31 @@ def mari_book_learnable(mari, allowed=None) -> list:
         result.append(r.nid)
     return result
 
+
+def _command_spell_nids(command_nid) -> list:
+    """Pull the spell list that a learn-book command item teaches, from its prefab."""
+    if not command_nid:
+        return []
+    prefab = DB.items.get(command_nid)
+    if not prefab:
+        return []
+    comp = prefab.components.get('learn_spell_from_book')
+    if not comp:
+        return []
+    val = getattr(comp, 'value', None)
+    if isinstance(val, dict):
+        return list(val.get('spells') or [])
+    return []
+
 class LearnSpellFromBook(ItemComponent):
     nid = 'learn_spell_from_book'
     desc = ("Mari-only study book. When Mari uses the item at full durability it opens the "
             "linked event so she can learn one rank-appropriate spell from the book's spell "
-            "list, then the book is consumed by its normal uses. Configure two fields: the "
-            "event to trigger, and the list of spell items this book can teach. The chosen "
-            "spells' nids are passed to the event as 'mari_new_spell'. Only usable by Mari "
-            "and only when no use has been spent.")
+            "list. Configure three fields: the event to trigger, the list of spell items this "
+            "book can teach, and (optionally) the item to consume once studying finishes. The "
+            "chosen spells' nids are passed to the event as 'mari_new_spell'. If 'consumed_item' "
+            "is set, that item is removed from Mari's inventory after the event; otherwise the "
+            "book itself is removed. Only usable by Mari and only when no use has been spent.")
     tag = ItemTags.CUSTOM
     author = "v0"
 
@@ -1562,6 +1588,7 @@ class LearnSpellFromBook(ItemComponent):
     options = {
         'event': ComponentType.Event,
         'spells': (ComponentType.List, ComponentType.Item),  # Stored as Nids
+        'consumed_item': ComponentType.Item,  # Stored as Nid; the item removed after learning
     }
 
     _should_fire = False
@@ -1570,6 +1597,7 @@ class LearnSpellFromBook(ItemComponent):
         self.value = {
             'event': '',
             'spells': [],
+            'consumed_item': '',
         }
         if value and isinstance(value, dict):
             self.value.update(value)
@@ -1585,6 +1613,10 @@ class LearnSpellFromBook(ItemComponent):
     def spell_nids(self) -> list:
         return list(self.value.get('spells') or [])
 
+    @property
+    def consumed_item_nid(self):
+        return self.value.get('consumed_item', '')
+
     def can_use(self, unit, item) -> bool:
         if not unit or unit.nid != 'Mari':
             return False
@@ -1597,6 +1629,14 @@ class LearnSpellFromBook(ItemComponent):
 
     def on_hit(self, actions, playback, unit, item, target, item2, target_pos, mode, attack_info):
         self._should_fire = True
+        # When studying through an extra command, the item passed here is the command_item helper,
+        # which is NOT in Mari's inventory. The actual spell/book she owns is its command_parent_item.
+        # Capture the PARENT's uid so end_combat removes the real inventory object; fall back to this
+        # item's own uid when LearnSpellFromBook sits directly on an inventory item. Using uid (not
+        # nid) pins down the precise copy even when duplicates share a nid (e.g. 50-use vs 49-use).
+        parent = getattr(item, 'command_parent_item', None)
+        source_item = parent if parent is not None else item
+        self._used_uid = source_item.uid
 
     def end_combat(self, playback, unit, item, target, item2, mode):
         if self._should_fire and unit and unit.nid == 'Mari':
@@ -1605,7 +1645,127 @@ class LearnSpellFromBook(ItemComponent):
                 # Pass the book's spell nids so the event can offer exactly these spells.
                 local_args = {'item': item, 'mode': mode, 'mari_new_spell': self.spell_nids}
                 game.events.trigger_specific_event(event_prefab.nid, unit, unit, unit.position, local_args)
+            # Consume the exact item Mari used, located by the uid captured in on_hit. Matching by
+            # uid (not nid) guarantees the right copy is removed even with duplicate nids in her
+            # inventory.
+            used_uid = getattr(self, '_used_uid', None)
+            to_remove = next((i for i in unit.items if i.uid == used_uid), None)
+            if to_remove is not None:
+                action.do(action.RemoveItem(unit, to_remove))
         self._should_fire = False
+        self._used_uid = None
+
+class MariAdditionalItemCommand(ItemComponent):
+    nid = 'mari_additional_item_command'
+    desc = ("Like 'additional_item_command' (adds another item as an extra menu option on this "
+            "item), but the extra command only shows up for the units listed in 'units'. Any "
+            "other holder sees the item exactly as normal, so the base item is never affected. "
+            "Configure two fields: the command item to attach, and the list of units allowed to "
+            "use that command.")
+    tag = ItemTags.CUSTOM
+    author = "v0"
+
+    expose = ComponentType.Item
+
+    def text_color(self, unit, item):
+        # Light up the book's name (white) in the Item Menu when Mari can actually study
+        # a spell from it right now, so the player can tell at a glance it is usable.
+        # These books are magic weapons Mari can't wield, so item_funcs.available() is
+        # False and the name would otherwise render grey. This hook is purely cosmetic
+        # (it never makes the book usable as a weapon) and only affects the Item Menu,
+        # since other item lists already default to white. Uses the same gate as
+        # extra_command so the highlight matches exactly when the Learn command appears.
+        # NOTE: ItemOption calls item_system.text_color(None, item) with unit=None, so we
+        # must resolve the holder from item.owner_nid instead of relying on the argument.
+        # Gate by the active state: this is a shared item hook, so the info menu and trade
+        # menu also call it directly. Only highlight while inside the Item Menu ('item'),
+        # otherwise return None so those screens render the name normally (grey).
+        if game.state.current() != 'item':
+            return None
+        if unit is None and getattr(item, 'owner_nid', None):
+            unit = game.get_unit(item.owner_nid)
+        if not unit or unit.nid != 'Mari':
+            return None
+        if 'uses' in item.data and 'starting_uses' in item.data:
+            if item.data['uses'] < item.data['starting_uses']:
+                return None
+        if mari_book_learnable(unit, _command_spell_nids(self.value)):
+            return 'white'
+        return None
+
+    def extra_command(self, unit, item):
+        # Only the designated units get the extra command; everyone else is unaffected.
+        if not unit or unit.nid != 'Mari':
+            return None
+        if 'uses' in item.data and 'starting_uses' in item.data:
+            if item.data['uses'] < item.data['starting_uses']:
+                return None
+        # Rank gate: only offer the learn command when this book teaches at least one
+        # spell Mari can legally learn right now. mari_book_learnable enforces both the
+        # Staff weapon-rank cap and the sequential rule (no rank D before E, C before D...),
+        # keeping the extra command in sync with MariSpell in the rawdata.
+        if not mari_book_learnable(unit, _command_spell_nids(self.value)):
+            return None
+        if item.command_item:
+            return item.command_item
+        else:
+            new_item = item_funcs.create_item(unit, self.value)
+            game.register_item(new_item)
+            item.command_item = new_item
+            item.command_uid = new_item.uid
+            new_item.command_parent_item = item
+            return new_item
+
+class RestrictedAdditionalItemCommand(ItemComponent):
+    nid = 'restricted_additional_item_command'
+    desc = ("Like 'additional_item_command' (adds another item as an extra menu option on this "
+            "item), but the extra command only shows up for the units listed in 'units'. Any "
+            "other holder sees the item exactly as normal, so the base item is never affected. "
+            "Configure two fields: the command item to attach, and the list of units allowed to "
+            "use that command.")
+    tag = ItemTags.CUSTOM
+    author = "v0"
+
+    expose = ComponentType.NewMultipleOptions
+
+    options = {
+        'item': ComponentType.Item,
+        'units': (ComponentType.List, ComponentType.Unit),  # Stored as unit nids
+    }
+
+    def __init__(self, value=None):
+        self.value = {
+            'item': '',
+            'units': [],
+        }
+        if value and isinstance(value, dict):
+            self.value.update(value)
+        elif value:
+            # Backwards compatibility with a bare item nid.
+            self.value['item'] = value
+
+    @property
+    def command_nid(self):
+        return self.value.get('item', '')
+
+    @property
+    def allowed_units(self) -> list:
+        return list(self.value.get('units') or [])
+
+    def extra_command(self, unit, item):
+        # Only the designated units get the extra command; everyone else is unaffected.
+        if not unit or unit.nid not in self.allowed_units:
+            return None
+        if not self.command_nid:
+            return None
+        if item.command_item:
+            return item.command_item
+        new_item = item_funcs.create_item(unit, self.command_nid)
+        game.register_item(new_item)
+        item.command_item = new_item
+        item.command_uid = new_item.uid
+        new_item.command_parent_item = item
+        return new_item
 
 class HPCostAsUses(ItemComponent):
     nid = 'hp_cost_as_uses'
@@ -1645,3 +1805,64 @@ class HPCostAsUses(ItemComponent):
     def item_uses_display(self, unit, item):
         from app.engine.game_menus.icon_options import UsesDisplayConfig
         return UsesDisplayConfig(self._calc_uses, self.delim, self._calc_max_uses, self._font_color, unit=unit, item=item)
+
+class RangeBasedBattleCastAnim(ItemComponent):
+    nid = 'range_based_battle_cast_anim'
+    desc = ("Like 'Battle Cast Anim', but lets you pick two effect animations chosen by combat "
+            "range: 'melee' plays when combat range == 1, 'ranged' plays when combat range > 1. "
+            "Like the vanilla component, this only changes the spell-effect animation, not the "
+            "battle animation itself. If one field is left blank, the other is used as a fallback.")
+    tag = ItemTags.AESTHETIC
+    author = "v0"
+
+    expose = ComponentType.NewMultipleOptions
+
+    options = {
+        'melee': ComponentType.EffectAnimation,   # combat range == 1
+        'ranged': ComponentType.EffectAnimation,  # combat range > 1
+    }
+
+    def __init__(self, value=None):
+        self.value = {
+            'melee': None,
+            'ranged': None,
+        }
+        if value and isinstance(value, dict):
+            self.value.update(value)
+
+    def _get_combat_range(self):
+        # effect_animation duoc goi TRONG AnimationCombat.__init__, truoc khi
+        # combat duoc append vao game.combat_instance -> combat_instance con rong.
+        # Vi vay ta lay instance combat dang khoi tao tu call stack (no da tinh san .distance).
+        for frame_info in inspect.stack():
+            candidate = frame_info.frame.f_locals.get('self')
+            if candidate is None or candidate is self:
+                continue
+            dist = getattr(candidate, 'distance', None)
+            if dist is not None and hasattr(candidate, 'attacker') and hasattr(candidate, 'at_range'):
+                return dist
+
+        # Fallback: neu combat da nam trong combat_instance (cac loai combat khac)
+        combat = game.combat_instance[-1] if game.combat_instance else None
+        if combat is not None:
+            dist = getattr(combat, 'distance', None)
+            if dist is not None:
+                return dist
+            attacker = getattr(combat, 'attacker', None)
+            defender = getattr(combat, 'defender', None)
+            a_pos = getattr(attacker, 'position', None) if attacker else None
+            d_pos = getattr(defender, 'position', None) if defender else None
+            if a_pos and d_pos:
+                return utils.calculate_distance(a_pos, d_pos)
+
+        return None
+
+    def effect_animation(self, unit, item):
+        rng = self._get_combat_range()
+        melee = self.value.get('melee')
+        ranged = self.value.get('ranged')
+        if rng is not None and rng > 1:
+            chosen = ranged or melee
+            return chosen
+        chosen = melee or ranged
+        return chosen

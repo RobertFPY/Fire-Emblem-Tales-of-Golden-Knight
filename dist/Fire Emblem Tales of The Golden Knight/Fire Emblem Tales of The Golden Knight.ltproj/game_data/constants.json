@@ -33,7 +33,7 @@
     ],
     [
         "pairup",
-        false
+        true
     ],
     [
         "limit_attack_stance",

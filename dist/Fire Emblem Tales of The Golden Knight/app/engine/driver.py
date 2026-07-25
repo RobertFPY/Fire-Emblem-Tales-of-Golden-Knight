@@ -15,6 +15,10 @@ import app.engine.config as cf
 _profile = "LT_PROFILE" in os.environ
 _default_profile_threshold = 0
 _profile_threshold = _default_profile_threshold
+_base_window_title = ''
+_fps_title_visible = False
+_last_fps_title_update = 0.0
+FPS_TITLE_UPDATE_INTERVAL = 0.25
 if "LT_PROFILE_THRESHOLD" in os.environ:
     try:
         _profile_threshold = float(os.environ["LT_PROFILE_THRESHOLD"])
@@ -23,6 +27,7 @@ if "LT_PROFILE_THRESHOLD" in os.environ:
         print(f'could not parse {os.environ["LT_PROFILE_THRESHOLD"]} as float')
 
 def start(title, from_editor=False):
+    global _base_window_title, _fps_title_visible, _last_fps_title_update
     if from_editor:
         engine.constants['standalone'] = False
     engine.init()
@@ -59,7 +64,10 @@ def start(title, from_editor=False):
     fonts.load_fonts()
     
     engine.update_time()
-    engine.set_title(title + ' - v' + VERSION)
+    _base_window_title = title + ' - v' + VERSION
+    _fps_title_visible = False
+    _last_fps_title_update = 0.0
+    engine.set_title(_base_window_title)
     print("Version: %s" % VERSION)
 
 screenshot = False
@@ -81,8 +89,20 @@ def save_screenshot(raw_events: list, surf):
         current_time = str(datetime.now()).replace(' ', '_').replace(':', '.')
         engine.save_surface(surf, 'screenshots/LT_%s.bmp' % current_time)
 
-def draw_fps(surf, fps_records):
-    from app.engine.fonts import FONT
+def update_fps_title(fps_records, enabled: bool):
+    global _fps_title_visible, _last_fps_title_update
+    if not _base_window_title:
+        return
+    if not enabled:
+        if _fps_title_visible:
+            engine.set_title(_base_window_title)
+            _fps_title_visible = False
+        return
+
+    current_time = time.monotonic()
+    if _fps_title_visible and current_time - _last_fps_title_update < FPS_TITLE_UPDATE_INTERVAL:
+        return
+
     total_time = sum(fps_records)
     if total_time > 0:
         num_frames = len(fps_records)
@@ -92,8 +112,9 @@ def draw_fps(surf, fps_records):
     else:  # On the very first frame, can't figure out what the FPS is yet.
         fps, min_fps = "--", "--"
 
-    FONT['small-white'].blit(str(fps), surf, (surf.get_width() - 20, 0))
-    FONT['small-white'].blit(str(min_fps), surf, (surf.get_width() - 20, 12))
+    engine.set_title(f'{_base_window_title} | FPS: {fps} | Min FPS: {min_fps}')
+    _fps_title_visible = True
+    _last_fps_title_update = current_time
 
 def draw_soft_reset(surf, remaining_time: int):
     from app.engine.fonts import FONT
@@ -103,6 +124,29 @@ def check_soft_reset(game, inp) -> bool:
     return game.state.current() != 'title_start' and \
         inp.is_pressed('SELECT') and inp.is_pressed('BACK') and \
         inp.is_pressed('START')
+
+def check_runtime_debugger(runtime_debugger, raw_events: list) -> bool:
+    if not runtime_debugger or not cf.SETTINGS['debug']:
+        return False
+    handled = False
+    hotkeys = {
+        engine.key_map['1']: 'max_selected',
+        engine.key_map['2']: 'max_players',
+        engine.key_map['3']: 'max_enemies',
+        engine.key_map['4']: 'enemy_hp',
+        engine.key_map['5']: 'enemy_ai',
+        engine.key_map['0']: 'complete_chapter',
+    }
+    for event in raw_events:
+        if event.type != engine.KEYDOWN:
+            continue
+        if event.key == engine.key_map['f11']:
+            runtime_debugger.ensure_window()
+            handled = True
+        elif getattr(event, 'mod', 0) & engine.KMOD_CTRL and event.key in hotkeys:
+            runtime_debugger.handle_hotkey(hotkeys[event.key])
+            handled = True
+    return handled
 
 def run(game):
     from app.engine.sound import get_sound_thread
@@ -124,6 +168,15 @@ def run(game):
     _error_msg = ''
     _soft_reset_start_time: int = None  # UTC time.time()
     SOFT_RESET_TIME = 3  # seconds
+    runtime_debugger = None
+    try:
+        from app.engine import runtime_debugger_service
+        runtime_debugger = runtime_debugger_service
+        # Every runtime starts without a debugger window. The player must
+        # explicitly open it from the Debug command or by pressing F11.
+        runtime_debugger_service.stop(close_window=True)
+    except Exception:
+        logging.exception('Could not reset runtime debugger.')
     while True:
         start = time.perf_counter_ns()
 
@@ -137,6 +190,7 @@ def run(game):
             break
 
         event = inp.process_input(raw_events)
+        check_runtime_debugger(runtime_debugger, raw_events)
 
         # Handle soft reset
         if check_soft_reset(game, inp):
@@ -162,14 +216,18 @@ def run(game):
                     file_utils.startfile(log_file)
         else:
             try:
+                if runtime_debugger:
+                    try:
+                        runtime_debugger.update()
+                    except Exception:
+                        logging.exception('Runtime debugger update failed.')
                 surf, repeat = game.state.update(event, surf)
                 while repeat:  # Let's the game traverse through state chains
                     # print("Repeating States:\t", game.state.state)
                     surf, repeat = game.state.update([], surf)
                 # print("States:\t\t\t", game.state.state)
 
-                if cf.SETTINGS['display_fps']:
-                    draw_fps(surf, fps_records)
+                update_fps_title(fps_records, bool(cf.SETTINGS['display_fps']))
                 if _soft_reset_start_time:
                     draw_soft_reset(surf, math.ceil(SOFT_RESET_TIME - (time.time() - _soft_reset_start_time)))
             except Exception as e:
@@ -179,6 +237,8 @@ def run(game):
                 _error_mode = True
                 # If we're in editor/debug mode, just throw the error normally
                 if cf.SETTINGS['debug']:
+                    if runtime_debugger:
+                        runtime_debugger.stop(close_window=True)
                     raise e
 
         get_sound_thread().update(raw_events)
@@ -198,6 +258,9 @@ def run(game):
                 print(f"Engine took: {ms_elapsed}", flush=True)
 
         game.playtime += clock.tick()
+
+    if runtime_debugger:
+        runtime_debugger.stop(close_window=True)
 
 def run_in_isolation(obj):
     """

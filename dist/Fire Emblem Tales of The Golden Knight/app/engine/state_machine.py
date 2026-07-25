@@ -163,6 +163,8 @@ class StateMachine():
              'free_roam': free_roam_state.FreeRoamState,
              'free_roam_rationalize': free_roam_rationalize.FreeRoamRationalizeState,
              'debug': debug_mode.DebugState,
+             'debug_pick_position': debug_mode.DebugPositionPickerState,
+             'debug_console': debug_mode.DebugConsoleState,
              'overworld': overworld_states.OverworldFreeState,
              'overworld_movement': overworld_states.OverworldMovementState,
              'overworld_game_option_menu': overworld_states.OverworldGameOptionMenuState,

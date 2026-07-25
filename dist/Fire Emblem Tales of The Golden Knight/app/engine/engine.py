@@ -88,6 +88,11 @@ def terminate(crash=False):
         sys.exit()
 
 def on_end(crash=False):
+    try:
+        from app.engine import runtime_debugger_service
+        runtime_debugger_service.stop(close_window=True)
+    except Exception:
+        logging.exception("Could not close runtime debugger during game shutdown.")
     cf.save_settings()
 
 # === timing functions ===
@@ -267,6 +272,7 @@ key_map = {"enter": pygame.K_RETURN,
            "tab": pygame.K_TAB,
            "backspace": pygame.K_BACKSPACE,
            "pageup": pygame.K_PAGEUP,
+           "f11": pygame.K_F11,
            "f12": pygame.K_F12,
            "`": pygame.K_BACKQUOTE,
            "1": pygame.K_1,
@@ -274,6 +280,7 @@ key_map = {"enter": pygame.K_RETURN,
            "3": pygame.K_3,
            "4": pygame.K_4,
            "5": pygame.K_5,
+           "0": pygame.K_0,
            }
 
 events = []
@@ -299,6 +306,7 @@ def get_events():
 QUIT = pygame.QUIT
 KEYUP = pygame.KEYUP
 KEYDOWN = pygame.KEYDOWN
+KMOD_CTRL = pygame.KMOD_CTRL
 MOUSEBUTTONDOWN = pygame.MOUSEBUTTONDOWN
 MOUSEBUTTONUP = pygame.MOUSEBUTTONUP
 MOUSEMOTION = pygame.MOUSEMOTION
