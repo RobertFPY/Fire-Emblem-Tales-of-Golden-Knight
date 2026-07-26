@@ -1,7 +1,7 @@
 [
     {
         "name": "Intro",
-        "trigger": "level_start",
+        "trigger": null,
         "level_nid": "0",
         "condition": "True",
         "commands": [],
@@ -498,7 +498,7 @@
     },
     {
         "name": "Intro_Skip",
-        "trigger": null,
+        "trigger": "level_start",
         "level_nid": "0",
         "condition": "True",
         "commands": [],
@@ -6143,7 +6143,7 @@
         "priority": 20,
         "_source": [
             "#pyev1",
-            "r=random.randint(100,150)",
+            "r=random.choice([10, 20, 30, 40, 50])",
             "$give_money r"
         ],
         "nid": "0 DropGold"

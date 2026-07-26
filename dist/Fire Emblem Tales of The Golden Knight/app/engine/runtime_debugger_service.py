@@ -4,6 +4,7 @@ import atexit
 import json
 import os
 import queue
+import re
 import secrets
 import shutil
 import subprocess
@@ -11,11 +12,13 @@ import sys
 import threading
 import time
 import webbrowser
+from collections import Counter
 from dataclasses import dataclass, field
+from difflib import SequenceMatcher
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from typing import Any, Dict, Optional
+from typing import Any, Dict, List, Optional
 from urllib.parse import parse_qs, urlparse
 
 from app.data.database.database import DB
@@ -23,6 +26,7 @@ from app.data.resources.resources import RESOURCES
 from app.engine.game_state import game
 from app.engine.runtime_debugger import RuntimeDebugger
 from app.events import event_commands, event_validators
+from app.events.event_structs import ParseMode
 from app.events.event_version import EventVersion
 from app.events.triggers import GenericTrigger
 
@@ -86,6 +90,15 @@ main { overflow:auto; padding:14px; }
 .command-argument { border-left:2px solid var(--line); padding-left:8px; }
 .command-argument strong { color:#bfdbfe; }
 .command-argument small { display:block; color:var(--muted); white-space:pre-wrap; }
+.event-command-input { position:relative; flex:1; min-width:0; }
+.event-command-input textarea { display:block; width:100%; }
+#eventSuggestions { position:absolute; z-index:40; top:calc(100% + 4px); left:0; right:0; max-height:260px; overflow:auto; padding:4px; background:#090f18; border:1px solid var(--accent); border-radius:7px; box-shadow:0 12px 28px #000a; }
+.event-suggestion { width:100%; display:grid; grid-template-columns:minmax(0,1fr) auto; gap:4px 10px; padding:7px 9px; border:0; border-radius:4px; text-align:left; background:transparent; }
+.event-suggestion:hover, .event-suggestion.selected { background:#172b49; }
+.event-suggestion strong { color:#dbeafe; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-family:Consolas,monospace; }
+.event-suggestion small { color:var(--muted); white-space:nowrap; }
+.event-suggestion.flag strong { color:#fbbf24; }
+.event-suggestion.generic strong { color:#cbd5e1; font-weight:400; }
 #unitTitle { margin:0 0 4px; font-size:20px; }
 #unitMeta { color:var(--muted); margin-bottom:12px; }
 #message { position:fixed; right:18px; bottom:16px; max-width:520px; padding:10px 13px; border-radius:7px; background:#07111f; border:1px solid var(--line); color:var(--muted); }
@@ -177,7 +190,10 @@ textarea { resize:vertical; min-height:76px; }
       <section class="card wide">
         <h2>Event command console</h2>
         <div class="row">
-          <textarea id="eventCommand" placeholder="Example: give_item;Eirika;Vulnerary"></textarea>
+          <div class="event-command-input">
+            <textarea id="eventCommand" spellcheck="false" autocomplete="off" placeholder="Example: give_item;Eirika;Vulnerary"></textarea>
+            <div id="eventSuggestions" hidden></div>
+          </div>
           <button id="runEvent" class="primary">Run</button>
         </div>
         <button id="showCommands">Show commands</button>
@@ -220,6 +236,11 @@ let selectionSyncPaused = false;
 let pickerWasActive = false;
 let pickStartedRevision = 0;
 let pickRequestPending = false;
+let eventSuggestions = [];
+let eventSuggestionIndex = 0;
+let eventSuggestionReplaceLength = 0;
+let eventSuggestionRequest = 0;
+let eventSuggestionTimer = null;
 const $ = id => document.getElementById(id);
 const message = (text, ok=true) => {
   const el = $("message"); el.textContent = text; el.className = ok ? "ok" : "error";
@@ -237,6 +258,80 @@ async function command(op, args={}) {
   if (!response.ok || !result.ok) throw new Error(result.message || `Command failed (${response.status})`);
   if (result.message) message(result.message, true);
   return result;
+}
+function hideEventSuggestions() {
+  clearTimeout(eventSuggestionTimer);
+  eventSuggestionTimer = null;
+  eventSuggestionRequest += 1;
+  eventSuggestions = [];
+  eventSuggestionIndex = 0;
+  $("eventSuggestions").hidden = true;
+  $("eventSuggestions").replaceChildren();
+}
+function renderEventSuggestions() {
+  const popup = $("eventSuggestions");
+  popup.replaceChildren();
+  if (!eventSuggestions.length) {
+    popup.hidden = true;
+    return;
+  }
+  eventSuggestions.forEach((suggestion, index) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = `event-suggestion ${suggestion.kind || "normal"}` +
+      (index === eventSuggestionIndex ? " selected" : "");
+    const name = document.createElement("strong");
+    name.textContent = suggestion.display;
+    const context = document.createElement("small");
+    context.textContent = suggestion.context || "";
+    button.append(name, context);
+    button.onmousedown = mouseEvent => {
+      mouseEvent.preventDefault();
+      applyEventSuggestion(index);
+    };
+    popup.append(button);
+  });
+  popup.hidden = false;
+  popup.children[eventSuggestionIndex]?.scrollIntoView({block:"nearest"});
+}
+function currentEventLine() {
+  const editor = $("eventCommand");
+  const beforeCursor = editor.value.slice(0, editor.selectionStart);
+  return beforeCursor.slice(beforeCursor.lastIndexOf("\n") + 1);
+}
+async function requestEventSuggestions() {
+  const editor = $("eventCommand");
+  if (document.activeElement !== editor) return hideEventSuggestions();
+  const requestId = ++eventSuggestionRequest;
+  try {
+    const result = await command("event_suggestions", {
+      line:currentEventLine(),
+      source:editor.value
+    });
+    if (requestId !== eventSuggestionRequest || document.activeElement !== editor) return;
+    eventSuggestions = result.suggestions || [];
+    eventSuggestionReplaceLength = Number(result.replace_length || 0);
+    eventSuggestionIndex = 0;
+    renderEventSuggestions();
+  } catch (_error) {
+    if (requestId === eventSuggestionRequest) hideEventSuggestions();
+  }
+}
+function scheduleEventSuggestions(immediate=false) {
+  clearTimeout(eventSuggestionTimer);
+  if (immediate) requestEventSuggestions();
+  else eventSuggestionTimer = setTimeout(requestEventSuggestions, 90);
+}
+function applyEventSuggestion(index=eventSuggestionIndex) {
+  const suggestion = eventSuggestions[index];
+  if (!suggestion) return;
+  const editor = $("eventCommand");
+  const end = editor.selectionStart;
+  const start = Math.max(0, end - eventSuggestionReplaceLength);
+  editor.setRangeText(suggestion.value, start, end, "end");
+  editor.focus();
+  hideEventSuggestions();
+  if (suggestion.value.endsWith("=")) scheduleEventSuggestions(true);
 }
 function fillSelect(select, values, valueKey, labelFn) {
   const previous = select.value;
@@ -333,6 +428,7 @@ function insertCommandTemplate(commandInfo=selectedCommand) {
   if (!commandInfo) return message("Select a command first.", false);
   $("eventCommand").value = commandInfo.template;
   $("eventCommand").focus();
+  scheduleEventSuggestions(true);
   message(`Inserted ${commandInfo.nid}. Replace <required> and [optional] values before running.`, true);
 }
 function renderUnits(ensureSelectedVisible=false) {
@@ -546,6 +642,33 @@ $("setTurnwheel").onclick = async () => {
 };
 $("setWeather").onclick = async () => {
   try { await command("set_weather", {weather_nid:$("weatherSelect").value}); await refresh(); } catch (e) { message(e.message, false); }
+};
+$("eventCommand").oninput = () => scheduleEventSuggestions();
+$("eventCommand").onfocus = () => scheduleEventSuggestions(true);
+$("eventCommand").onclick = () => scheduleEventSuggestions(true);
+$("eventCommand").onblur = () => setTimeout(() => {
+  if (document.activeElement !== $("eventCommand")) hideEventSuggestions();
+}, 120);
+$("eventCommand").onkeydown = keyEvent => {
+  const popupOpen = !$("eventSuggestions").hidden && eventSuggestions.length;
+  if (popupOpen && keyEvent.key === "ArrowDown") {
+    keyEvent.preventDefault();
+    eventSuggestionIndex = (eventSuggestionIndex + 1) % eventSuggestions.length;
+    renderEventSuggestions();
+  } else if (popupOpen && keyEvent.key === "ArrowUp") {
+    keyEvent.preventDefault();
+    eventSuggestionIndex =
+      (eventSuggestionIndex - 1 + eventSuggestions.length) % eventSuggestions.length;
+    renderEventSuggestions();
+  } else if (popupOpen && (keyEvent.key === "Tab" || keyEvent.key === "Enter")) {
+    keyEvent.preventDefault();
+    applyEventSuggestion();
+  } else if (keyEvent.key === "Escape") {
+    hideEventSuggestions();
+  } else if (keyEvent.ctrlKey && keyEvent.code === "Space") {
+    keyEvent.preventDefault();
+    scheduleEventSuggestions(true);
+  }
 };
 $("runEvent").onclick = async () => {
   try { await command("event_command", {script:$("eventCommand").value,nid:selectedNid}); } catch (e) { message(e.message, false); }
@@ -838,6 +961,114 @@ class RuntimeDebuggerService:
         }
 
     @staticmethod
+    def _event_arg_name(command_type, arg_text: str, arg_idx: int) -> Optional[str]:
+        if '=' in arg_text:
+            maybe_keyword, _ = arg_text.split('=', 1)
+            if command_type.get_validator_from_keyword(maybe_keyword):
+                return maybe_keyword
+        if arg_idx >= len(command_type.get_keywords()):
+            return None
+        return command_type.get_keyword_from_index(arg_idx)
+
+    @staticmethod
+    def _event_completion_words(arg_text: str) -> tuple[str, str]:
+        word_to_match = re.split(r'[^a-zA-Z0-9_ ]', arg_text)[-1]
+        word_to_replace = re.split(r"""[^a-zA-Z0-9_ "'{]""", arg_text)[-1]
+        return word_to_match, word_to_replace
+
+    def _event_suggestions(self, line: str, source: str) -> Dict[str, Any]:
+        parsed = event_commands.parse_event_line(line)
+        arg_text = parsed.tokens[-1] if parsed.tokens else ''
+        query, replacement = self._event_completion_words(arg_text)
+        entries: List[Dict[str, str]] = []
+        context = 'Command'
+
+        def add_entry(name: Any, nid: Any, kind: str, entry_context: str) -> None:
+            if nid is None:
+                return
+            value = str(nid)
+            display_name = str(name) if name is not None else ''
+            display = (
+                f'{display_name} ({value})'
+                if display_name and display_name != value else value
+            )
+            entries.append({
+                'display': display,
+                'match': display,
+                'value': value,
+                'kind': kind,
+                'context': entry_context,
+            })
+
+        if parsed.mode() == ParseMode.COMMAND:
+            for name, nid in event_validators.EventFunction(DB, RESOURCES).valid_entries():
+                add_entry(name, nid, 'normal', context)
+        else:
+            command_type = event_commands.get_all_event_commands(EventVersion.EVENT).get(
+                parsed.command())
+            if command_type and parsed.mode() == ParseMode.ARGS:
+                arg_name = self._event_arg_name(
+                    command_type, arg_text, len(parsed.tokens) - 2)
+                validator_nid = command_type.get_validator_from_keyword(arg_name)
+                validator_type = event_validators.get(validator_nid)
+                context = (
+                    f'{validator_nid} - {arg_name}'
+                    if validator_nid and arg_name else str(arg_name or 'Argument')
+                )
+                if validator_type:
+                    level_nid = game.level.nid if game.level else None
+                    for name, nid in validator_type(DB, RESOURCES).valid_entries(
+                            level_nid, arg_text):
+                        add_entry(name, nid, 'normal', context)
+                    if validator_type.include_generic_completions and len(arg_text) >= 2:
+                        words = Counter(source.replace('\n', ' ').replace(';', ' ').split())
+                        words[arg_text] -= 1
+                        for word, count in words.items():
+                            if count > 0 and re.fullmatch(r'[A-Za-z_]+', word) and len(word) > 3:
+                                generic_value = self._event_completion_words(word)[1]
+                                add_entry(
+                                    generic_value, generic_value, 'generic',
+                                    f'Text in this command - {arg_name}')
+                if arg_name in command_type.optional_keywords:
+                    for flag in command_type().flags:
+                        add_entry(f'FLAG({flag})', flag, 'flag', f'Flag - {command_type.nid}')
+            elif command_type and parsed.mode() == ParseMode.FLAGS:
+                context = f'Flag - {command_type.nid}'
+                for flag in command_type().flags:
+                    add_entry(f'FLAG({flag})', flag, 'flag', context)
+
+        unique_entries: List[Dict[str, str]] = []
+        seen = set()
+        for entry in entries:
+            identity = (entry['value'], entry['kind'])
+            if identity not in seen:
+                seen.add(identity)
+                unique_entries.append(entry)
+
+        lowered_query = query.lower()
+        if lowered_query:
+            unique_entries = [
+                entry for entry in unique_entries
+                if lowered_query in entry['match'].lower()
+            ]
+        unique_entries.sort(
+            key=lambda entry: (
+                (0.5 if entry['match'].lower().startswith(lowered_query) else 0) +
+                SequenceMatcher(
+                    None, lowered_query, entry['match'].lower()).ratio()
+            ),
+            reverse=True)
+        for entry in unique_entries:
+            entry.pop('match', None)
+        return {
+            'ok': True,
+            'suggestions': unique_entries,
+            'replace_length': len(replacement),
+            'query': query,
+            'context': context,
+        }
+
+    @staticmethod
     def _build_command_catalog():
         commands = []
         seen = set()
@@ -1043,6 +1274,10 @@ class RuntimeDebuggerService:
             RuntimeDebugger.set_weather(weather_nid or None)
             label = weather_nid or 'None'
             return {'ok': True, 'message': f'Weather changed to {label}.'}
+        if op == 'event_suggestions':
+            line = str(args.get('line', ''))[-8192:]
+            source = str(args.get('source', ''))[-65536:]
+            return self._event_suggestions(line, source)
         if op == 'event_command':
             script = str(args.get('script', '')).strip()
             parsed_command, _ = event_commands.parse_text_to_command(script)

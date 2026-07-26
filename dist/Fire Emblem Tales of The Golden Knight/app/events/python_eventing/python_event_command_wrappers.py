@@ -2808,6 +2808,26 @@ def set_mode_rng(rng: Any, ) -> event_commands.SetModeRNG:
                     pass
     return command_t(parameters=parameters).set_flags('from_python')
 
+def set_mode_permadeath(Permadeath: Any, ) -> event_commands.SetModePermadeath:
+    command_t = event_commands.SetModePermadeath
+    parameters: dict[str, Any] = {"Permadeath": Permadeath}
+    parameters = dict(filter(optional_value_filter(["Permadeath"]), parameters.items()))
+    for k, v in parameters.items():
+        if isinstance(v, str):
+            param_name = command_t.get_validator_from_keyword(k)
+            if param_name is None:
+                continue
+            param_validator = event_validators.get(param_name)
+            if param_validator and (
+                issubclass(param_validator, event_validators.EnumValidator)
+                or hasattr(param_validator, 'convert')
+            ):
+                try:
+                    parameters[k] = event_validators.convert(param_name, v)
+                except Exception:
+                    pass
+    return command_t(parameters=parameters).set_flags('from_python')
+
 def promote(GlobalUnit: Any, KlassList: Any = None, ) -> event_commands.Promote:
     command_t = event_commands.Promote
     parameters: dict[str, Any] = {"GlobalUnit": GlobalUnit, "KlassList": KlassList}
@@ -3992,6 +4012,26 @@ def open_unit_management(Panorama: Any = None, ) -> event_commands.OpenUnitManag
     command_t = event_commands.OpenUnitManagement
     parameters: dict[str, Any] = {"Panorama": Panorama}
     parameters = dict(filter(optional_value_filter([]), parameters.items()))
+    for k, v in parameters.items():
+        if isinstance(v, str):
+            param_name = command_t.get_validator_from_keyword(k)
+            if param_name is None:
+                continue
+            param_validator = event_validators.get(param_name)
+            if param_validator and (
+                issubclass(param_validator, event_validators.EnumValidator)
+                or hasattr(param_validator, 'convert')
+            ):
+                try:
+                    parameters[k] = event_validators.convert(param_name, v)
+                except Exception:
+                    pass
+    return command_t(parameters=parameters).set_flags('from_python')
+
+def open_unit_info_screen(Unit: Any, ) -> event_commands.OpenUnitInfoScreen:
+    command_t = event_commands.OpenUnitInfoScreen
+    parameters: dict[str, Any] = {"Unit": Unit}
+    parameters = dict(filter(optional_value_filter(["Unit"]), parameters.items()))
     for k, v in parameters.items():
         if isinstance(v, str):
             param_name = command_t.get_validator_from_keyword(k)

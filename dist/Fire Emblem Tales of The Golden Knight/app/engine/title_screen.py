@@ -29,6 +29,11 @@ from app.utilities import utils
 
 import logging
 
+PLAYER_SELECTABLE_GROWTH_OPTIONS = (
+    GrowthOption.RANDOM,
+    GrowthOption.PITY,
+)
+
 class TitleStartState(State):
     name = "title_start"
     in_level = False
@@ -338,7 +343,7 @@ class TitleModeState(State):
 
         elif self.state == 'growth_setup':
             if self.growths_choice:
-                options = [growth.value for growth in GrowthOption if growth != GrowthOption.PLAYER_CHOICE]
+                options = [growth.value for growth in PLAYER_SELECTABLE_GROWTH_OPTIONS]
                 self.menu = menus.ModeSelect(options)
                 self.state = 'growth_wait'
                 game.state.change('transition_in')
