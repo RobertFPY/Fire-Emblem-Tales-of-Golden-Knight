@@ -117,6 +117,17 @@ class EventState(State):
         if not self.previous_turnwheel_lock:
             action.do(action.LockTurnwheel(False))
         game.events.end(self.event)
+
+        # An editor Event Test runs on a real level so every gameplay command
+        # has the normal map, units, board, and query systems available. It is
+        # still only a preview, though: once its selected event finishes, do
+        # not honor flags such as end_turn/finish by entering normal gameplay.
+        # Returning to EventTestExitState closes the preview before FreeState,
+        # AI, or upkeep can run against partially reconstructed test state.
+        if getattr(self.event, 'is_editor_event_test', False):
+            game.state.back()
+            return 'repeat'
+
         if game.level_vars.get('_win_game') or self.is_handling_end_event:
             logging.info("Player Wins!")
             game.level_vars['_win_game'] = False

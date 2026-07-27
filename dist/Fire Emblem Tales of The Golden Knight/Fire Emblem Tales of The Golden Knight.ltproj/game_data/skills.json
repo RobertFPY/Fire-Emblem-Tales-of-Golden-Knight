@@ -25265,15 +25265,10 @@
         "desc": "",
         "icon_nid": "Skills",
         "icon_index": [
-            0,
+            5,
             0
         ],
-        "components": [
-            [
-                "modify_self_proc_rate",
-                40
-            ]
-        ]
+        "components": []
     },
     {
         "nid": "Test2",
@@ -25281,32 +25276,10 @@
         "desc": "",
         "icon_nid": "Skills",
         "icon_index": [
-            0,
+            10,
             0
         ],
-        "components": [
-            [
-                "stat_change",
-                [
-                    [
-                        "HP",
-                        20
-                    ]
-                ]
-            ],
-            [
-                "class_skill",
-                null
-            ],
-            [
-                "slotb_skill",
-                null
-            ],
-            [
-                "priority",
-                5
-            ]
-        ]
+        "components": []
     },
     {
         "nid": "Test4",
@@ -25314,32 +25287,10 @@
         "desc": "",
         "icon_nid": "Skills",
         "icon_index": [
-            0,
+            6,
             0
         ],
-        "components": [
-            [
-                "stat_change",
-                [
-                    [
-                        "HP",
-                        40
-                    ]
-                ]
-            ],
-            [
-                "class_skill",
-                null
-            ],
-            [
-                "slotb_skill",
-                null
-            ],
-            [
-                "priority",
-                4
-            ]
-        ]
+        "components": []
     },
     {
         "nid": "Test3",
@@ -25347,7 +25298,73 @@
         "desc": "",
         "icon_nid": "Skills",
         "icon_index": [
+            2,
+            1
+        ],
+        "components": []
+    },
+    {
+        "nid": "Test3_1",
+        "name": "Test2",
+        "desc": "",
+        "icon_nid": "Skills",
+        "icon_index": [
+            3,
+            1
+        ],
+        "components": []
+    },
+    {
+        "nid": "Test3_2",
+        "name": "Test2",
+        "desc": "",
+        "icon_nid": "Skills",
+        "icon_index": [
             0,
+            1
+        ],
+        "components": []
+    },
+    {
+        "nid": "Test3_3",
+        "name": "Test2",
+        "desc": "",
+        "icon_nid": "Skills",
+        "icon_index": [
+            1,
+            0
+        ],
+        "components": []
+    },
+    {
+        "nid": "Test3_4",
+        "name": "Test2",
+        "desc": "",
+        "icon_nid": "Skills",
+        "icon_index": [
+            2,
+            0
+        ],
+        "components": []
+    },
+    {
+        "nid": "Test3_5",
+        "name": "Test2",
+        "desc": "",
+        "icon_nid": "Skills",
+        "icon_index": [
+            3,
+            0
+        ],
+        "components": []
+    },
+    {
+        "nid": "Test3_6",
+        "name": "Test2",
+        "desc": "",
+        "icon_nid": "Skills",
+        "icon_index": [
+            4,
             0
         ],
         "components": []

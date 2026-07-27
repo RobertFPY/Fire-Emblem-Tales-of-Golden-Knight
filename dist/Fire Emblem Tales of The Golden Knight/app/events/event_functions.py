@@ -1486,6 +1486,16 @@ def interact_unit(self: Event, unit, position, combat_script: Optional[List[str]
     total_rounds = utils.clamp(rounds, 1, 99)
 
     items = item_funcs.get_all_items(actor)
+    # Some units expose usable weapons outside their normal inventory (for
+    # example, Mari's spell loadout). Prefer those live ItemObjects when an
+    # event requests a specific ability so combat uses the acquired item's
+    # persistent state instead of creating a temporary duplicate.
+    if ability and getattr(self.game, 'target_system', None):
+        known_uids = {item.uid for item in items}
+        for weapon in self.game.target_system.get_weapons(actor):
+            if weapon.uid not in known_uids:
+                items.append(weapon)
+                known_uids.add(weapon.uid)
     item = None
     # Get item
     if ability:

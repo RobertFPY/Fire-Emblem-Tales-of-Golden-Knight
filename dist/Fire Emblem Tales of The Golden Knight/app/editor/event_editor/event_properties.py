@@ -39,7 +39,7 @@ from app.editor.map_view import SimpleMapView
 from app.editor.settings import MainSettingsController
 from app.editor.settings.preference_definitions import Preference
 from app.events import event_commands, event_validators
-from app.events.event_prefab import EventPrefab
+from app.events.event_prefab import EventPrefab, get_event_command_pointer_from_line
 from app.events.event_version import EventVersion
 from app.events.mock_event import IfStatementStrategy
 from app.events.regions import RegionType
@@ -470,15 +470,18 @@ class EventProperties(QWidget):
 
     def test_event(self, strategy):
         if self.current:
-            # If not debug_point_line_number default to 0 (the start)
-            command_pointer = (self.text_box.debug_point_line_number or 1) - 1
+            command_pointer = get_event_command_pointer_from_line(
+                self.text_box.toPlainText(),
+                self.text_box.textCursor().blockNumber())
             timer.get_timer().stop()
             GAME_ACTIONS.test_event(self.current, command_pointer, strategy)
             timer.get_timer().start()
 
     def test_python_event(self):
         if self.current:
-            command_pointer = 0
+            command_pointer = get_event_command_pointer_from_line(
+                self.text_box.toPlainText(),
+                self.text_box.textCursor().blockNumber())
             timer.get_timer().stop()
             GAME_ACTIONS.test_event(self.current, command_pointer)
             timer.get_timer().start()

@@ -1209,7 +1209,8 @@ class RuntimeDebuggerService:
             if uses is not None:
                 uses = int(uses)
             if not RuntimeDebugger.give_item(unit, item_nid, uses):
-                raise ValueError(f'Could not create item {item_nid!r}.')
+                raise ValueError(
+                    f'Could not give item {item_nid!r}; check the item ID and inventory space.')
             uses_text = f' with {uses} use(s)' if uses is not None else ''
             return {'ok': True, 'message': f'Gave {item_nid}{uses_text} to {unit.nid}.'}
         if op == 'teleport':

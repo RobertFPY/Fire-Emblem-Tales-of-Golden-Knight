@@ -2,7 +2,7 @@
     {
         "nid": "Bronze_Sword",
         "name": "Bronze Sword",
-        "desc": "A bronze sword. Can't critical with it.",
+        "desc": "A bronze sword. Can't critical with it. A bronze sword. Can't critical with it. A bronze sword. Can't critical with it. A bronze sword. Can't critical with it. A bronze sword. Can't critical with it.",
         "icon_nid": "{LordGlenn} {ArchaneaIconProject} 2019",
         "icon_index": [
             0,
@@ -17267,7 +17267,7 @@
     {
         "nid": "Test",
         "name": "Test",
-        "desc": "",
+        "desc": "TEMPLATE for Mari's magic. Clone this item for each MariSpell entry, then set name/desc/icon, staffcast_weapon_type (element), weapon_rank, damage, hit, crit and ranges. Combat logic only depends on the matching MariSpell catalog row, never on this item's contents.",
         "icon_nid": "Skills",
         "icon_index": [
             0,

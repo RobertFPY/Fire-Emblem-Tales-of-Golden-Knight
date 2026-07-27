@@ -186,8 +186,10 @@ class RuntimeDebugger:
             else:
                 raise ValueError(f'{item_nid} does not use charges.')
         game.register_item(item)
-        unit.add_item(item)
-        game.on_alter_game_state()
+        action.do(action.GiveItem(unit, item))
+        if item not in unit.items:
+            game.unregister_item(item)
+            return False
         return True
 
     @staticmethod

@@ -45,6 +45,17 @@ class EmptyOption():
             surf.blit(highlight_surf, (left, top))
         return surf
 
+class InventorySlotOption(EmptyOption):
+    """Selectable empty slot that retains its inventory section and index."""
+
+    def __init__(self, idx, slot: item_funcs.InventorySlot):
+        super().__init__(idx)
+        self.slot = slot
+        self.ignore = False
+
+    def get(self):
+        return self.slot
+
 class BasicOption():
     def __init__(self, idx, text):
         self.idx = idx
@@ -362,6 +373,32 @@ class ItemOption(BasicOption):
             uses_string = str(self.item.data['cooldown'])
         left = x + 99
         render_text(surf, [uses_font], [uses_string], [uses_color], (left, y), HAlignment.RIGHT)
+
+class TradeSectionEndItemOption(ItemOption):
+    """Last weapon row, including the ten-pixel Item section header."""
+
+    def height(self):
+        return super().height() + 10
+
+    def draw(self, surf, x, y):
+        super().draw(surf, x, y)
+        FONT['text-yellow'].blit_right(
+            'Item', surf, (x + self.width() - 8, y + 13))
+
+class TradeSectionEndSlotOption(InventorySlotOption):
+    """Last empty weapon slot, including the Item section header."""
+
+    def height(self):
+        return super().height() + 10
+
+    def draw(self, surf, x, y):
+        FONT['text-yellow'].blit_right(
+            'Item', surf, (x + self.width() - 8, y + 13))
+
+    def draw_highlight(self, surf, x, y, menu_width):
+        surf = super().draw_highlight(surf, x, y, menu_width)
+        self.draw(surf, x, y)
+        return surf
 
 class ConvoyItemOption(ItemOption):
     def __init__(self, idx, item, owner):

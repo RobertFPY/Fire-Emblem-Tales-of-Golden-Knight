@@ -81,6 +81,11 @@
                 31,
                 251
             ],
+            "Dagger": [
+                true,
+                31,
+                null
+            ],
             "Lance": [
                 true,
                 31,
@@ -92,29 +97,59 @@
                 251
             ],
             "Bow": [
-                false,
-                0,
-                251
-            ],
-            "Staff": [
-                false,
-                0,
-                251
-            ],
-            "Light": [
-                false,
-                0,
-                251
-            ],
-            "Anima": [
                 true,
                 31,
                 251
             ],
-            "Dark": [
+            "Staff": [
+                true,
+                31,
+                251
+            ],
+            "Light": [
+                true,
+                31,
+                251
+            ],
+            "Fire": [
+                true,
+                31,
+                null
+            ],
+            "Wind": [
+                true,
+                31,
+                null
+            ],
+            "Thunder": [
+                true,
+                31,
+                null
+            ],
+            "Water": [
+                true,
+                31,
+                null
+            ],
+            "Earth": [
+                true,
+                31,
+                null
+            ],
+            "Anima": [
                 false,
                 0,
                 251
+            ],
+            "Dark": [
+                true,
+                31,
+                251
+            ],
+            "Dragon": [
+                true,
+                31,
+                null
             ],
             "Default": [
                 false,
@@ -133,11 +168,6 @@
             ],
             "RangedDragonstone": [
                 true,
-                0,
-                null
-            ],
-            "Dagger": [
-                false,
                 0,
                 null
             ]
