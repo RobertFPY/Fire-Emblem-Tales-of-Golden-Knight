@@ -98,16 +98,22 @@ def _event_test_level_nid(event_prefab):
         "execute gameplay commands.")
 
 
-def test_event(event_prefab, starting_command_idx=0, strategy=None):
+def get_event_test_level_nid(event_prefab):
+    return _event_test_level_nid(event_prefab)
+
+
+def test_event(event_prefab, starting_command_idx=0, strategy=None,
+               unit_nid=None, unit2_nid=None):
     try:
         driver.start("Event Test", from_editor=True)
         level_nid = _event_test_level_nid(event_prefab)
         game = game_state.start_level(level_nid)
         game.game_vars['_chapter_test'] = True
-
-        from app.events.event_test import EventTestEvent
+        from app.events.event_test import (EventTestEvent,
+                                           build_event_test_trigger)
+        trigger = build_event_test_trigger(game, unit_nid, unit2_nid)
         test_event = EventTestEvent(
-            event_prefab, game, starting_command_idx, strategy)
+            event_prefab, game, starting_command_idx, strategy, trigger)
         game.events.append(test_event)
 
         # Replace the asset-loading placeholder with a real map underneath the

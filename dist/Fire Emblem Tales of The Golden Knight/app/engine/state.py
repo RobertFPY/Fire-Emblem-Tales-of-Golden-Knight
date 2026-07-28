@@ -9,6 +9,7 @@ class State():
     in_level = True
     show_map = True
     transparent = False
+    blocks_fast_forward = False
 
     started = False
     processed = False

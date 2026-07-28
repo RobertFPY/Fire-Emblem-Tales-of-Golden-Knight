@@ -1369,154 +1369,6 @@
         "mouth_frames": 3
     },
     {
-        "nid": "Arsene",
-        "blinking_offset": [
-            32,
-            24
-        ],
-        "smiling_offset": [
-            24,
-            40
-        ],
-        "info_offset": [
-            8,
-            4
-        ],
-        "chibi_coord": [
-            128,
-            80
-        ],
-        "full_size": [
-            160,
-            112
-        ],
-        "face_size": [
-            96,
-            80
-        ],
-        "blink_size": [
-            32,
-            16
-        ],
-        "mouth_size": [
-            32,
-            16
-        ],
-        "blink_frames": 2,
-        "mouth_frames": 3
-    },
-    {
-        "nid": "Arsene_Dark",
-        "blinking_offset": [
-            32,
-            24
-        ],
-        "smiling_offset": [
-            24,
-            40
-        ],
-        "info_offset": [
-            8,
-            4
-        ],
-        "chibi_coord": [
-            128,
-            80
-        ],
-        "full_size": [
-            160,
-            112
-        ],
-        "face_size": [
-            96,
-            80
-        ],
-        "blink_size": [
-            32,
-            16
-        ],
-        "mouth_size": [
-            32,
-            16
-        ],
-        "blink_frames": 2,
-        "mouth_frames": 3
-    },
-    {
-        "nid": "Cereza",
-        "blinking_offset": [
-            24,
-            24
-        ],
-        "smiling_offset": [
-            24,
-            40
-        ],
-        "info_offset": [
-            8,
-            7
-        ],
-        "chibi_coord": [
-            128,
-            80
-        ],
-        "full_size": [
-            160,
-            112
-        ],
-        "face_size": [
-            96,
-            80
-        ],
-        "blink_size": [
-            32,
-            16
-        ],
-        "mouth_size": [
-            32,
-            16
-        ],
-        "blink_frames": 2,
-        "mouth_frames": 3
-    },
-    {
-        "nid": "Cereza_Dark",
-        "blinking_offset": [
-            24,
-            24
-        ],
-        "smiling_offset": [
-            24,
-            40
-        ],
-        "info_offset": [
-            8,
-            7
-        ],
-        "chibi_coord": [
-            128,
-            80
-        ],
-        "full_size": [
-            160,
-            112
-        ],
-        "face_size": [
-            96,
-            80
-        ],
-        "blink_size": [
-            32,
-            16
-        ],
-        "mouth_size": [
-            32,
-            16
-        ],
-        "blink_frames": 2,
-        "mouth_frames": 3
-    },
-    {
         "nid": "Rudolf",
         "blinking_offset": [
             24,
@@ -1566,154 +1418,6 @@
         "info_offset": [
             8,
             2
-        ],
-        "chibi_coord": [
-            128,
-            80
-        ],
-        "full_size": [
-            160,
-            112
-        ],
-        "face_size": [
-            96,
-            80
-        ],
-        "blink_size": [
-            32,
-            16
-        ],
-        "mouth_size": [
-            32,
-            16
-        ],
-        "blink_frames": 2,
-        "mouth_frames": 3
-    },
-    {
-        "nid": "Povia",
-        "blinking_offset": [
-            24,
-            24
-        ],
-        "smiling_offset": [
-            24,
-            40
-        ],
-        "info_offset": [
-            8,
-            4
-        ],
-        "chibi_coord": [
-            128,
-            80
-        ],
-        "full_size": [
-            160,
-            112
-        ],
-        "face_size": [
-            96,
-            80
-        ],
-        "blink_size": [
-            32,
-            16
-        ],
-        "mouth_size": [
-            32,
-            16
-        ],
-        "blink_frames": 2,
-        "mouth_frames": 3
-    },
-    {
-        "nid": "Povia_Dark",
-        "blinking_offset": [
-            24,
-            24
-        ],
-        "smiling_offset": [
-            24,
-            40
-        ],
-        "info_offset": [
-            8,
-            4
-        ],
-        "chibi_coord": [
-            128,
-            80
-        ],
-        "full_size": [
-            160,
-            112
-        ],
-        "face_size": [
-            96,
-            80
-        ],
-        "blink_size": [
-            32,
-            16
-        ],
-        "mouth_size": [
-            32,
-            16
-        ],
-        "blink_frames": 2,
-        "mouth_frames": 3
-    },
-    {
-        "nid": "Aegir",
-        "blinking_offset": [
-            16,
-            24
-        ],
-        "smiling_offset": [
-            16,
-            40
-        ],
-        "info_offset": [
-            8,
-            5
-        ],
-        "chibi_coord": [
-            128,
-            80
-        ],
-        "full_size": [
-            160,
-            112
-        ],
-        "face_size": [
-            96,
-            80
-        ],
-        "blink_size": [
-            32,
-            16
-        ],
-        "mouth_size": [
-            32,
-            16
-        ],
-        "blink_frames": 2,
-        "mouth_frames": 3
-    },
-    {
-        "nid": "Aegir_Dark",
-        "blinking_offset": [
-            16,
-            24
-        ],
-        "smiling_offset": [
-            16,
-            40
-        ],
-        "info_offset": [
-            8,
-            5
         ],
         "chibi_coord": [
             128,
@@ -1887,80 +1591,6 @@
         "mouth_frames": 3
     },
     {
-        "nid": "ZhaoYun",
-        "blinking_offset": [
-            24,
-            24
-        ],
-        "smiling_offset": [
-            24,
-            40
-        ],
-        "info_offset": [
-            8,
-            0
-        ],
-        "chibi_coord": [
-            128,
-            80
-        ],
-        "full_size": [
-            160,
-            112
-        ],
-        "face_size": [
-            96,
-            80
-        ],
-        "blink_size": [
-            32,
-            16
-        ],
-        "mouth_size": [
-            32,
-            16
-        ],
-        "blink_frames": 2,
-        "mouth_frames": 3
-    },
-    {
-        "nid": "ZhaoYun_Dark",
-        "blinking_offset": [
-            24,
-            24
-        ],
-        "smiling_offset": [
-            24,
-            40
-        ],
-        "info_offset": [
-            8,
-            0
-        ],
-        "chibi_coord": [
-            128,
-            80
-        ],
-        "full_size": [
-            160,
-            112
-        ],
-        "face_size": [
-            96,
-            80
-        ],
-        "blink_size": [
-            32,
-            16
-        ],
-        "mouth_size": [
-            32,
-            16
-        ],
-        "blink_frames": 2,
-        "mouth_frames": 3
-    },
-    {
         "nid": "Martin_Dark",
         "blinking_offset": [
             24,
@@ -1998,7 +1628,7 @@
         "mouth_frames": 3
     },
     {
-        "nid": "Gotoh {Blaze, Nickt} [F2E]",
+        "nid": "Gotoh {Blaze, Nickt}",
         "blinking_offset": [
             16,
             32
@@ -2010,6 +1640,302 @@
         "info_offset": [
             8,
             0
+        ],
+        "chibi_coord": [
+            128,
+            80
+        ],
+        "full_size": [
+            160,
+            112
+        ],
+        "face_size": [
+            96,
+            80
+        ],
+        "blink_size": [
+            32,
+            16
+        ],
+        "mouth_size": [
+            32,
+            16
+        ],
+        "blink_frames": 2,
+        "mouth_frames": 3
+    },
+    {
+        "nid": "Finn {Melia}",
+        "blinking_offset": [
+            16,
+            24
+        ],
+        "smiling_offset": [
+            16,
+            40
+        ],
+        "info_offset": [
+            6,
+            2
+        ],
+        "chibi_coord": [
+            128,
+            80
+        ],
+        "full_size": [
+            160,
+            112
+        ],
+        "face_size": [
+            96,
+            80
+        ],
+        "blink_size": [
+            32,
+            16
+        ],
+        "mouth_size": [
+            32,
+            16
+        ],
+        "blink_frames": 2,
+        "mouth_frames": 3
+    },
+    {
+        "nid": "Finn {Melia}_Dark",
+        "blinking_offset": [
+            16,
+            24
+        ],
+        "smiling_offset": [
+            16,
+            40
+        ],
+        "info_offset": [
+            6,
+            2
+        ],
+        "chibi_coord": [
+            128,
+            80
+        ],
+        "full_size": [
+            160,
+            112
+        ],
+        "face_size": [
+            96,
+            80
+        ],
+        "blink_size": [
+            32,
+            16
+        ],
+        "mouth_size": [
+            32,
+            16
+        ],
+        "blink_frames": 2,
+        "mouth_frames": 3
+    },
+    {
+        "nid": "Brigid {Sterling Glovner}",
+        "blinking_offset": [
+            16,
+            24
+        ],
+        "smiling_offset": [
+            16,
+            40
+        ],
+        "info_offset": [
+            6,
+            2
+        ],
+        "chibi_coord": [
+            128,
+            80
+        ],
+        "full_size": [
+            160,
+            112
+        ],
+        "face_size": [
+            96,
+            80
+        ],
+        "blink_size": [
+            32,
+            16
+        ],
+        "mouth_size": [
+            32,
+            16
+        ],
+        "blink_frames": 2,
+        "mouth_frames": 3
+    },
+    {
+        "nid": "Brigid {Sterling Glovner}_Dark",
+        "blinking_offset": [
+            16,
+            24
+        ],
+        "smiling_offset": [
+            16,
+            40
+        ],
+        "info_offset": [
+            6,
+            2
+        ],
+        "chibi_coord": [
+            128,
+            80
+        ],
+        "full_size": [
+            160,
+            112
+        ],
+        "face_size": [
+            96,
+            80
+        ],
+        "blink_size": [
+            32,
+            16
+        ],
+        "mouth_size": [
+            32,
+            16
+        ],
+        "blink_frames": 2,
+        "mouth_frames": 3
+    },
+    {
+        "nid": "Pleione {CapibaraInSpace}",
+        "blinking_offset": [
+            16,
+            32
+        ],
+        "smiling_offset": [
+            16,
+            48
+        ],
+        "info_offset": [
+            8,
+            0
+        ],
+        "chibi_coord": [
+            128,
+            80
+        ],
+        "full_size": [
+            160,
+            112
+        ],
+        "face_size": [
+            96,
+            80
+        ],
+        "blink_size": [
+            32,
+            16
+        ],
+        "mouth_size": [
+            32,
+            16
+        ],
+        "blink_frames": 2,
+        "mouth_frames": 3
+    },
+    {
+        "nid": "Pleione {CapibaraInSpace}_Dark",
+        "blinking_offset": [
+            16,
+            32
+        ],
+        "smiling_offset": [
+            16,
+            48
+        ],
+        "info_offset": [
+            8,
+            0
+        ],
+        "chibi_coord": [
+            128,
+            80
+        ],
+        "full_size": [
+            160,
+            112
+        ],
+        "face_size": [
+            96,
+            80
+        ],
+        "blink_size": [
+            32,
+            16
+        ],
+        "mouth_size": [
+            32,
+            16
+        ],
+        "blink_frames": 2,
+        "mouth_frames": 3
+    },
+    {
+        "nid": "Adrah {Nuramon, UltraFenix}",
+        "blinking_offset": [
+            24,
+            24
+        ],
+        "smiling_offset": [
+            24,
+            40
+        ],
+        "info_offset": [
+            8,
+            6
+        ],
+        "chibi_coord": [
+            128,
+            80
+        ],
+        "full_size": [
+            160,
+            112
+        ],
+        "face_size": [
+            96,
+            80
+        ],
+        "blink_size": [
+            32,
+            16
+        ],
+        "mouth_size": [
+            32,
+            16
+        ],
+        "blink_frames": 2,
+        "mouth_frames": 3
+    },
+    {
+        "nid": "Adrah {Nuramon, UltraFenix}_Dark",
+        "blinking_offset": [
+            24,
+            24
+        ],
+        "smiling_offset": [
+            24,
+            40
+        ],
+        "info_offset": [
+            8,
+            6
         ],
         "chibi_coord": [
             128,

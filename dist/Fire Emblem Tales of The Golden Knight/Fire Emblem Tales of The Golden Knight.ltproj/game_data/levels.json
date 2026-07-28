@@ -1986,94 +1986,46 @@
                 "generic": false
             },
             {
-                "nid": "101",
+                "nid": "Rudolf",
                 "variant": null,
-                "level": 7,
-                "klass": "Soldier_Elite",
+                "level": 20,
+                "klass": "Lance_Rider_Elite",
                 "faction": "Monster",
                 "starting_items": [
                     [
-                        "Short_Spear",
+                        "Iron_Lance",
                         false
                     ]
                 ],
-                "starting_skills": [],
+                "starting_skills": [
+                    "Shadow_Energy_Ultra"
+                ],
                 "team": "enemy",
-                "ai": "Attack2Range",
+                "ai": "Defend",
                 "roam_ai": null,
                 "ai_group": "",
                 "starting_position": [
-                    14,
-                    14
+                    2,
+                    10
                 ],
                 "starting_traveler": null,
                 "generic": true
             },
             {
-                "nid": "102",
+                "nid": "Iote",
                 "variant": null,
-                "level": 7,
-                "klass": "Mage_Elite",
-                "faction": "Monster",
-                "starting_items": [
-                    [
-                        "Fire",
-                        false
-                    ]
-                ],
-                "starting_skills": [],
-                "team": "enemy",
-                "ai": "Attack2Range",
-                "roam_ai": null,
-                "ai_group": "",
-                "starting_position": [
-                    14,
-                    7
-                ],
-                "starting_traveler": null,
-                "generic": true
-            },
-            {
-                "nid": "103",
-                "variant": null,
-                "level": 14,
-                "klass": "Thief",
-                "faction": "Monster",
-                "starting_items": [
-                    [
-                        "Steel_Dagger",
-                        false
-                    ]
-                ],
-                "starting_skills": [],
-                "team": "enemy",
-                "ai": "Attack2Range",
-                "roam_ai": null,
-                "ai_group": "",
-                "starting_position": [
-                    8,
-                    5
-                ],
-                "starting_traveler": null,
-                "generic": true
-            },
-            {
-                "nid": "104",
-                "variant": null,
-                "level": 7,
+                "level": 20,
                 "klass": "Axe_Wyvern_Rider_Elite",
                 "faction": "Monster",
                 "starting_items": [
                     [
-                        "Steel_Axe",
-                        false
-                    ],
-                    [
-                        "Short_Axe",
+                        "Iron_Axe",
                         false
                     ]
                 ],
-                "starting_skills": [],
+                "starting_skills": [
+                    "Shadow_Energy_Ultra"
+                ],
                 "team": "enemy",
                 "ai": "Defend",
                 "roam_ai": null,
@@ -2086,20 +2038,22 @@
                 "generic": true
             },
             {
-                "nid": "105",
+                "nid": "Brigid",
                 "variant": null,
-                "level": 7,
+                "level": 20,
                 "klass": "Archer_Elite",
                 "faction": "Monster",
                 "starting_items": [
                     [
-                        "Steel_Bow",
+                        "Iron_Bow",
                         false
                     ]
                 ],
-                "starting_skills": [],
+                "starting_skills": [
+                    "Shadow_Energy_Ultra"
+                ],
                 "team": "enemy",
-                "ai": "Attack2Range",
+                "ai": "Defend",
                 "roam_ai": null,
                 "ai_group": "",
                 "starting_position": [
@@ -2110,94 +2064,98 @@
                 "generic": true
             },
             {
-                "nid": "106",
+                "nid": "Pleione",
                 "variant": null,
-                "level": 14,
-                "klass": "MyrmidonFemale",
+                "level": 20,
+                "klass": "Fighter_Elite",
                 "faction": "Monster",
                 "starting_items": [
                     [
-                        "Shamshir",
+                        "Iron_Axe",
                         false
                     ]
                 ],
-                "starting_skills": [],
+                "starting_skills": [
+                    "Shadow_Energy_Ultra"
+                ],
                 "team": "enemy",
-                "ai": "Attack2Range",
+                "ai": "Defend",
                 "roam_ai": null,
                 "ai_group": "",
                 "starting_position": [
                     6,
+                    14
+                ],
+                "starting_traveler": null,
+                "generic": true
+            },
+            {
+                "nid": "Adrah",
+                "variant": null,
+                "level": 20,
+                "klass": "Thief",
+                "faction": "Monster",
+                "starting_items": [
+                    [
+                        "Iron_Dagger",
+                        false
+                    ]
+                ],
+                "starting_skills": [
+                    "Shadow_Energy_Ultra"
+                ],
+                "team": "enemy",
+                "ai": "Defend",
+                "roam_ai": null,
+                "ai_group": "",
+                "starting_position": [
+                    8,
+                    5
+                ],
+                "starting_traveler": null,
+                "generic": true
+            },
+            {
+                "nid": "Athos",
+                "variant": null,
+                "level": 20,
+                "klass": "Mage_Elite",
+                "faction": "Monster",
+                "starting_items": [
+                    [
+                        "Fire",
+                        false
+                    ]
+                ],
+                "starting_skills": [
+                    "Shadow_Energy_Ultra"
+                ],
+                "team": "enemy",
+                "ai": "Defend",
+                "roam_ai": null,
+                "ai_group": "",
+                "starting_position": [
+                    14,
                     7
                 ],
                 "starting_traveler": null,
                 "generic": true
             },
             {
-                "nid": "107",
+                "nid": "Ike",
                 "variant": null,
-                "level": 7,
-                "klass": "Armored_Sword_Elite_Melee",
-                "faction": "Soldier",
-                "starting_items": [
-                    [
-                        "Iron_Blade",
-                        false
-                    ]
-                ],
-                "starting_skills": [],
-                "team": "enemy",
-                "ai": "Attack2Range",
-                "roam_ai": null,
-                "ai_group": "",
-                "starting_position": [
-                    16,
-                    11
-                ],
-                "starting_traveler": null,
-                "generic": true
-            },
-            {
-                "nid": "108",
-                "variant": null,
-                "level": 7,
-                "klass": "Lance_Rider_Elite",
-                "faction": "Monster",
-                "starting_items": [
-                    [
-                        "Steel_Lance",
-                        false
-                    ],
-                    [
-                        "Short_Spear",
-                        false
-                    ]
-                ],
-                "starting_skills": [],
-                "team": "enemy",
-                "ai": "Attack2Range",
-                "roam_ai": null,
-                "ai_group": "",
-                "starting_position": [
-                    2,
-                    10
-                ],
-                "starting_traveler": null,
-                "generic": true
-            },
-            {
-                "nid": "109",
-                "variant": null,
-                "level": 7,
+                "level": 20,
                 "klass": "Mercenary_Elite",
                 "faction": "Monster",
                 "starting_items": [
                     [
-                        "Steel_Sword",
+                        "Iron_Sword",
                         false
                     ]
                 ],
-                "starting_skills": [],
+                "starting_skills": [
+                    "Shadow_Energy_Ultra"
+                ],
                 "team": "enemy",
                 "ai": "Attack2Range",
                 "roam_ai": null,
@@ -2210,48 +2168,78 @@
                 "generic": true
             },
             {
-                "nid": "110",
+                "nid": "Zelgius",
                 "variant": null,
-                "level": 7,
-                "klass": "Troubadour_Elite",
-                "faction": "Monster",
+                "level": 20,
+                "klass": "Armored_Sword_Elite_Melee",
+                "faction": "Soldier",
                 "starting_items": [
                     [
-                        "Physic",
+                        "Iron_Sword",
                         false
                     ]
                 ],
-                "starting_skills": [],
+                "starting_skills": [
+                    "Shadow_Energy_Ultra"
+                ],
                 "team": "enemy",
-                "ai": "HealCoward",
+                "ai": "Attack2Range",
                 "roam_ai": null,
                 "ai_group": "",
                 "starting_position": [
-                    9,
-                    5
+                    16,
+                    11
                 ],
                 "starting_traveler": null,
                 "generic": true
             },
             {
-                "nid": "111",
+                "nid": "Kaoru",
                 "variant": null,
-                "level": 7,
-                "klass": "Fighter_Elite",
+                "level": 20,
+                "klass": "MyrmidonFemale",
                 "faction": "Monster",
                 "starting_items": [
                     [
-                        "Steel_Axe",
+                        "Iron_Sword",
                         false
                     ]
                 ],
-                "starting_skills": [],
+                "starting_skills": [
+                    "Shadow_Energy_Ultra"
+                ],
                 "team": "enemy",
-                "ai": "Defend",
+                "ai": "Attack2Range",
                 "roam_ai": null,
                 "ai_group": "",
                 "starting_position": [
                     6,
+                    7
+                ],
+                "starting_traveler": null,
+                "generic": true
+            },
+            {
+                "nid": "Finn",
+                "variant": null,
+                "level": 20,
+                "klass": "Soldier_Elite",
+                "faction": "Monster",
+                "starting_items": [
+                    [
+                        "Iron_Lance",
+                        false
+                    ]
+                ],
+                "starting_skills": [
+                    "Shadow_Energy_Ultra"
+                ],
+                "team": "enemy",
+                "ai": "Attack2Range",
+                "roam_ai": null,
+                "ai_group": "",
+                "starting_position": [
+                    14,
                     14
                 ],
                 "starting_traveler": null,
@@ -2336,17 +2324,16 @@
             {
                 "nid": "Enemy1",
                 "units": [
-                    "101",
-                    "102",
-                    "111",
-                    "106",
-                    "105",
-                    "103",
-                    "104",
-                    "107",
-                    "108",
-                    "109",
-                    "110"
+                    "Finn",
+                    "Athos",
+                    "Pleione",
+                    "Kaoru",
+                    "Brigid",
+                    "Adrah",
+                    "Iote",
+                    "Zelgius",
+                    "Rudolf",
+                    "Ike"
                 ],
                 "positions": {
                     "Martin_Shadow": [

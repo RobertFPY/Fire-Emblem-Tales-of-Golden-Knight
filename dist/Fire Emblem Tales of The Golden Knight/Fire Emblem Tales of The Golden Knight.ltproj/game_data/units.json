@@ -295,6 +295,10 @@
             [
                 1,
                 "Dragon_Blood_Personal_1"
+            ],
+            [
+                1,
+                "Death_Blow_T1"
             ]
         ],
         "unit_notes": [],
@@ -485,7 +489,7 @@
         "desc": "A young man who don't like fighting, but forced to.",
         "variant": null,
         "level": 1,
-        "klass": "Martin_Lord",
+        "klass": "Martin_Dragon",
         "tags": [
             "Lord"
         ],
@@ -525,11 +529,20 @@
             "HP": 0,
             "MOV": 0
         },
-        "starting_items": [],
+        "starting_items": [
+            [
+                "Divine_Breath",
+                false
+            ]
+        ],
         "learned_skills": [
             [
                 1,
                 "Dragon_Blood_Personal_1"
+            ],
+            [
+                1,
+                "Death_Blow_T1"
             ]
         ],
         "unit_notes": [],
@@ -541,7 +554,7 @@
             ],
             "Lance": [
                 false,
-                31,
+                0,
                 251
             ],
             "Axe": [
@@ -587,6 +600,11 @@
             "RangedDragonstone": [
                 false,
                 4000,
+                null
+            ],
+            "Dragon": [
+                false,
+                9999,
                 null
             ]
         },
@@ -3572,7 +3590,7 @@
         "desc": "A Shadow who figured like Martin.",
         "variant": null,
         "level": 20,
-        "klass": "Martin_Lord",
+        "klass": "Martin_Dark_Dragon",
         "tags": [
             "Boss"
         ],
@@ -4546,7 +4564,7 @@
             ]
         },
         "alternate_classes": [],
-        "portrait_nid": "Gotoh {Blaze, Nickt} [F2E]",
+        "portrait_nid": "Gotoh {Blaze, Nickt}",
         "affinity": null,
         "fields": []
     },

@@ -20,6 +20,7 @@ from app.constants import WINWIDTH, WINHEIGHT
 class PlayerChoiceState(MapState):
     name = 'player_choice'
     transparent = True
+    blocks_fast_forward = True
 
     def start(self):
         self.nid, self.header, options_list, self.row_width, self.orientation, \

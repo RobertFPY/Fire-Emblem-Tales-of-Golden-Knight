@@ -867,6 +867,7 @@ class PrepManageState(State):
 class OptimizeAllChoiceState(State):
     name = 'optimize_all_choice'
     transparent = True
+    blocks_fast_forward = True
     bg_surf = None
 
     def start(self):

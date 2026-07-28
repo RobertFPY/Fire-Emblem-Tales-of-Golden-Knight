@@ -144,7 +144,7 @@ class Channel():
 
     def _play(self):
         logging.debug('%s _Play: %s %s', self.nid, self.last_state, self.num_plays)
-        self.last_play = engine.get_time()
+        self.last_play = engine.get_true_time()
         if self.num_plays == 0:
             self.last_state = "stopped"
             self.state = "stopped"
@@ -197,7 +197,7 @@ class Channel():
             self._play()
         self.last_state = "playing"
         self.state = "fade_in"
-        self.last_update = engine.get_time()
+        self.last_update = engine.get_true_time()
 
     def fade_out(self):
         logging.debug("%s Fade Out: %s", self.nid, self.last_state)
@@ -211,17 +211,17 @@ class Channel():
             self.reset_volume()
             self.last_state = "playing"
         self.state = "fade_out"
-        self.last_update = engine.get_time()
+        self.last_update = engine.get_true_time()
 
     def crossfade_in(self):
         self.last_state = "playing"
         self.state = "crossfade_in"
-        self.last_update = engine.get_time()
+        self.last_update = engine.get_true_time()
 
     def crossfade_out(self):
         self.last_state = "playing"
         self.state = "crossfade_out"
-        self.last_update = engine.get_time()
+        self.last_update = engine.get_true_time()
 
     def pause(self):
         logging.debug("%s Pause: %s", self.nid, self.last_state)
@@ -789,7 +789,7 @@ class DefaultSoundController(SoundController):
         self.state = GlobalMusicState.STOPPED
 
     def update(self, event_list):
-        current_time = engine.get_time()
+        current_time = engine.get_true_time()
 
         any_changes = False
         for channel in self.channel_stack:

@@ -847,6 +847,11 @@
                 0,
                 251
             ],
+            "Dagger": [
+                false,
+                0,
+                null
+            ],
             "Lance": [
                 true,
                 31,
@@ -872,6 +877,31 @@
                 0,
                 251
             ],
+            "Fire": [
+                false,
+                0,
+                null
+            ],
+            "Wind": [
+                false,
+                0,
+                null
+            ],
+            "Thunder": [
+                false,
+                0,
+                null
+            ],
+            "Water": [
+                false,
+                0,
+                null
+            ],
+            "Earth": [
+                false,
+                0,
+                null
+            ],
             "Anima": [
                 false,
                 0,
@@ -881,6 +911,11 @@
                 false,
                 0,
                 251
+            ],
+            "Dragon": [
+                false,
+                0,
+                null
             ],
             "Default": [
                 false,
@@ -901,11 +936,6 @@
                 true,
                 0,
                 null
-            ],
-            "Dagger": [
-                false,
-                0,
-                null
             ]
         },
         "icon_nid": "Generic_Portrait_Citizen",
@@ -919,7 +949,7 @@
     },
     {
         "nid": "Martin_Dragon",
-        "name": "Lord",
+        "name": "Divine Dragon",
         "desc": "??",
         "tier": 1,
         "movement_group": "Light Foot",
@@ -996,6 +1026,11 @@
                 0,
                 251
             ],
+            "Dagger": [
+                false,
+                0,
+                null
+            ],
             "Lance": [
                 false,
                 0,
@@ -1021,6 +1056,31 @@
                 0,
                 251
             ],
+            "Fire": [
+                false,
+                0,
+                null
+            ],
+            "Wind": [
+                false,
+                0,
+                null
+            ],
+            "Thunder": [
+                false,
+                0,
+                null
+            ],
+            "Water": [
+                false,
+                0,
+                null
+            ],
+            "Earth": [
+                false,
+                0,
+                null
+            ],
             "Anima": [
                 false,
                 0,
@@ -1030,6 +1090,11 @@
                 false,
                 0,
                 251
+            ],
+            "Dragon": [
+                true,
+                9999,
+                null
             ],
             "Default": [
                 false,
@@ -1045,11 +1110,6 @@
                 true,
                 0,
                 null
-            ],
-            "Dagger": [
-                false,
-                0,
-                null
             ]
         },
         "icon_nid": "Generic_Portrait_Citizen",
@@ -1063,7 +1123,7 @@
     },
     {
         "nid": "Martin_Dark_Dragon",
-        "name": "Lord",
+        "name": "Dark Dragon",
         "desc": "Dummy Class For Swap Animation",
         "tier": 1,
         "movement_group": "Light Foot",
@@ -1140,6 +1200,11 @@
                 0,
                 251
             ],
+            "Dagger": [
+                false,
+                0,
+                null
+            ],
             "Lance": [
                 false,
                 0,
@@ -1165,6 +1230,31 @@
                 0,
                 251
             ],
+            "Fire": [
+                false,
+                0,
+                null
+            ],
+            "Wind": [
+                false,
+                0,
+                null
+            ],
+            "Thunder": [
+                false,
+                0,
+                null
+            ],
+            "Water": [
+                false,
+                0,
+                null
+            ],
+            "Earth": [
+                false,
+                0,
+                null
+            ],
             "Anima": [
                 false,
                 0,
@@ -1174,6 +1264,11 @@
                 false,
                 0,
                 251
+            ],
+            "Dragon": [
+                true,
+                9999,
+                null
             ],
             "Default": [
                 false,
@@ -1187,11 +1282,6 @@
             ],
             "Dragonstone": [
                 true,
-                0,
-                null
-            ],
-            "Dagger": [
-                false,
                 0,
                 null
             ]
@@ -1285,6 +1375,11 @@
                 0,
                 251
             ],
+            "Dagger": [
+                false,
+                0,
+                null
+            ],
             "Lance": [
                 true,
                 40,
@@ -1310,6 +1405,31 @@
                 0,
                 251
             ],
+            "Fire": [
+                false,
+                0,
+                null
+            ],
+            "Wind": [
+                false,
+                0,
+                null
+            ],
+            "Thunder": [
+                false,
+                0,
+                null
+            ],
+            "Water": [
+                false,
+                0,
+                null
+            ],
+            "Earth": [
+                false,
+                0,
+                null
+            ],
             "Anima": [
                 false,
                 0,
@@ -1319,6 +1439,11 @@
                 false,
                 0,
                 251
+            ],
+            "Dragon": [
+                false,
+                0,
+                null
             ],
             "Default": [
                 false,
@@ -1331,11 +1456,6 @@
                 null
             ],
             "Dragonstone": [
-                false,
-                0,
-                null
-            ],
-            "Dagger": [
                 false,
                 0,
                 null
@@ -29758,6 +29878,11 @@
                 0,
                 251
             ],
+            "Dagger": [
+                false,
+                0,
+                null
+            ],
             "Lance": [
                 2,
                 40,
@@ -29783,6 +29908,31 @@
                 0,
                 251
             ],
+            "Fire": [
+                false,
+                0,
+                null
+            ],
+            "Wind": [
+                false,
+                0,
+                null
+            ],
+            "Thunder": [
+                false,
+                0,
+                null
+            ],
+            "Water": [
+                false,
+                0,
+                null
+            ],
+            "Earth": [
+                false,
+                0,
+                null
+            ],
             "Anima": [
                 false,
                 0,
@@ -29792,6 +29942,11 @@
                 false,
                 0,
                 251
+            ],
+            "Dragon": [
+                false,
+                0,
+                null
             ],
             "Default": [
                 false,
@@ -29804,11 +29959,6 @@
                 null
             ],
             "Dragonstone": [
-                false,
-                0,
-                null
-            ],
-            "Dagger": [
                 false,
                 0,
                 null
@@ -30672,6 +30822,11 @@
                 0,
                 251
             ],
+            "Dagger": [
+                false,
+                0,
+                null
+            ],
             "Lance": [
                 2,
                 71,
@@ -30697,6 +30852,31 @@
                 0,
                 251
             ],
+            "Fire": [
+                false,
+                0,
+                null
+            ],
+            "Wind": [
+                false,
+                0,
+                null
+            ],
+            "Thunder": [
+                false,
+                0,
+                null
+            ],
+            "Water": [
+                false,
+                0,
+                null
+            ],
+            "Earth": [
+                false,
+                0,
+                null
+            ],
             "Anima": [
                 false,
                 0,
@@ -30706,6 +30886,11 @@
                 false,
                 0,
                 251
+            ],
+            "Dragon": [
+                false,
+                0,
+                null
             ],
             "Default": [
                 false,
@@ -30718,11 +30903,6 @@
                 null
             ],
             "Dragonstone": [
-                false,
-                0,
-                null
-            ],
-            "Dagger": [
                 false,
                 0,
                 null

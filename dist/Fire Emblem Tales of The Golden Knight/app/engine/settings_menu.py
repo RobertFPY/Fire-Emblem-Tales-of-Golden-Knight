@@ -13,6 +13,8 @@ class ControlOption(menu_options.BasicOption):
         self.idx = idx
         self.name = name
         self.display_name = text_funcs.translate(name)
+        if name == 'key_FAST_FORWARD' and self.display_name == name:
+            self.display_name = 'Fast Forward'
         self.icon = icon
         self.help_box = None
         self.ignore = False
@@ -161,6 +163,13 @@ class ChoiceOption(ConfigOption):
         self.left_arrow.y = self.right_arrow.y = y
         self.left_arrow.draw(surf)
         self.right_arrow.draw(surf)
+
+class PercentOption(ChoiceOption):
+    def draw(self, surf, x, y, active=False):
+        surf.blit(self.icon, (x + 16, y))
+        FONT['text'].blit(self.display_name, surf, (x + 32, y))
+        FONT['text-blue'].blit_center(f'{self.get_value()}%', surf, (x + 164, y))
+        self.draw_side_arrows(surf, x, y, active)
 
 class SimpleOption(ConfigOption):
     def get_value(self):
@@ -322,6 +331,8 @@ class Config(Controls):
                 option = BoolOption(idx, option[0], option[1], self.icons[idx])
             elif option[0] == 'screen_size':
                 option = ScreenSizeOption(idx, option[0], option[1], self.icons[idx])
+            elif option[0] == 'fast_forward_speed':
+                option = PercentOption(idx, option[0], option[1], self.icons[idx])
             elif isinstance(option[1][0], int) or isinstance(option[1][0], float):
                 option = SliderOption(idx, option[0], option[1], self.icons[idx])
             else:  # Is a list of text options or bool

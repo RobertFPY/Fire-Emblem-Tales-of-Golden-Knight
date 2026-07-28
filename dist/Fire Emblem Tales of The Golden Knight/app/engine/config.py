@@ -7,6 +7,14 @@ from pathlib import Path
 
 from app.utilities import str_utils
 
+FAST_FORWARD_SPEEDS = tuple(range(200, 801, 100))
+DEFAULT_FAST_FORWARD_SPEED = 300
+
+def normalize_fast_forward_speed(speed: int) -> int:
+    if speed in FAST_FORWARD_SPEEDS:
+        return speed
+    return DEFAULT_FAST_FORWARD_SPEED
+
 
 def base_config() -> OrderedDict:
     return OrderedDict([('debug', 1),
@@ -17,6 +25,7 @@ def base_config() -> OrderedDict:
                         ('sound_buffer_size', 2),
                         ('animation', 'Always'),
                         ('display_fps', 1),
+                        ('fast_forward_speed', DEFAULT_FAST_FORWARD_SPEED),
                         ('battle_bg', 1),
                         ('unit_speed', 120),
                         ('text_speed', 32),
@@ -42,6 +51,7 @@ def base_config() -> OrderedDict:
                         ('key_INFO', 'K_c'),
                         ('key_AUX', 'K_a'),
                         ('key_START', 'K_s'),
+                        ('key_FAST_FORWARD', 'K_SPACE'),
                         ('key_LEFT', 'K_LEFT'),
                         ('key_RIGHT', 'K_RIGHT'),
                         ('key_UP', 'K_UP'),
@@ -67,7 +77,8 @@ def read_config_file():
     float_vals = ('music_volume', 'sound_volume')
     string_vals = ('animation', 'hp_map_team', 'hp_map_cull', 'forecast')
     key_vals = ('key_SELECT', 'key_BACK', 'key_INFO', 'key_AUX',
-                'key_START', 'key_LEFT', 'key_RIGHT', 'key_UP', 'key_DOWN')
+                'key_START', 'key_FAST_FORWARD', 'key_LEFT', 'key_RIGHT',
+                'key_UP', 'key_DOWN')
 
     def convert(k, v):
         if k in float_vals:
@@ -96,6 +107,13 @@ def read_config_file():
         except (ValueError, AttributeError):
             logging.warning("Bad config value %s=%s; using default %s", k, v, defaults[k])
             config[k] = convert(k, defaults[k])
+
+    normalized_speed = normalize_fast_forward_speed(config['fast_forward_speed'])
+    if normalized_speed != config['fast_forward_speed']:
+        logging.warning(
+            "Bad fast_forward_speed=%s; using default %s",
+            config['fast_forward_speed'], DEFAULT_FAST_FORWARD_SPEED)
+        config['fast_forward_speed'] = normalized_speed
 
     return config
 

@@ -8,8 +8,9 @@ class InputManager():
     def __init__(self):
         self.init_joystick()
 
-        self.buttons = ('UP', 'DOWN', 'LEFT', 'RIGHT', 'SELECT', 'BACK', 'INFO', 'AUX', 'START')
-        self.toggle_buttons = self.buttons[4:]  # These buttons cause state to change
+        self.buttons = ('UP', 'DOWN', 'LEFT', 'RIGHT', 'SELECT', 'BACK', 'INFO', 'AUX', 'START',
+                        'FAST_FORWARD')
+        self.toggle_buttons = ('SELECT', 'BACK', 'INFO', 'AUX', 'START')  # These buttons cause state to change
 
         self.update_key_map()
 
@@ -61,6 +62,8 @@ class InputManager():
         suspends and loads. When no game is running (e.g. title screen) or no
         restriction is set, all buttons are allowed.
         """
+        if button == 'FAST_FORWARD':
+            return True
         try:
             from app.engine.game_state import game
         except Exception:
@@ -156,6 +159,10 @@ class InputManager():
 
     def update_key_map(self):
         self.key_map = {}
+        # Register FAST_FORWARD first. If a config file was manually edited to
+        # duplicate a gameplay key, the gameplay action wins instead of making
+        # SELECT/BACK/etc. unavailable.
+        self.key_map['FAST_FORWARD'] = cf.SETTINGS['key_FAST_FORWARD']
         self.key_map['UP'] = cf.SETTINGS['key_UP']
         self.key_map['LEFT'] = cf.SETTINGS['key_LEFT']
         self.key_map['RIGHT'] = cf.SETTINGS['key_RIGHT']
@@ -176,6 +183,7 @@ class InputManager():
         self.joystick_control['START'] = [('is_button', 3), ('is_button', 6), ('is_button', 7)]  # Y, Select, Start
         self.joystick_control['INFO'] = [('is_button', 2), ('is_button', 5), ('is_axis', 2, -0.5, 4)] # X, RB, R2
         self.joystick_control['AUX'] = [('is_button', 4), ('is_axis', 2, 0.5, 5)] # LB, L2
+        self.joystick_control['FAST_FORWARD'] = []  # Keyboard-only, configurable in Settings
         # hat
         self.joystick_control['LEFT'] = [('is_hat', 0, 'x', -1, 0), ('is_axis', 0, -0.5, 0)]
         self.joystick_control['RIGHT'] = [('is_hat', 0, 'x', 1, 1), ('is_axis', 0, 0.5, 1)]
@@ -257,6 +265,8 @@ class InputManager():
                 return button
         # If only arrow keys pressed, return last one pressed
         for button in reversed(self.key_down_events):
+            if button == 'FAST_FORWARD':
+                continue
             if self.is_button_allowed(button):
                 return button
 

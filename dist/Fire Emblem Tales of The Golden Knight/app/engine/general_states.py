@@ -464,6 +464,73 @@ def battle_save():
     game.state.change('in_chapter_save')
     game.state.change('transition_out')
 
+def load_save_slot(save_slot: save.SaveSlot):
+    """Replace the current session with a regular save-slot state."""
+    logging.info("Loading save of kind %s from the map menu...", save_slot.kind)
+    game.state.clear()
+    game.state.process_temp_state()
+    save.load_game(game, save_slot)
+    if save_slot.kind == 'start':
+        next_level_nid = game.game_vars['_next_level_nid']
+        game.load_states(['start_level_asset_loading'])
+        game.start_level(next_level_nid)
+    elif save_slot.kind == 'overworld':
+        game.load_states(['overworld'])
+    save.remove_suspend()
+
+class InChapterLoadState(MapState):
+    name = 'in_chapter_load'
+    blocks_fast_forward = True
+
+    def start(self):
+        game.cursor.hide()
+        # A battle save is written on a worker thread. Wait here so a save made
+        # immediately before opening this menu is complete and loadable.
+        if save.SAVE_THREAD:
+            save.SAVE_THREAD.join()
+        save.check_save_slots()
+        self.save_slots = save.SAVE_SLOTS
+        options, colors = save.get_save_title(self.save_slots)
+        self.menu = menus.ChapterSelect(options, colors)
+        if self.save_slots:
+            most_recent = self.save_slots.index(max(self.save_slots, key=lambda x: x.realtime))
+            self.menu.move_to(most_recent)
+
+    def begin(self):
+        self.fluid.reset_on_change_state()
+
+    def take_input(self, event):
+        first_push = self.fluid.update()
+        directions = self.fluid.get_directions()
+
+        self.menu.handle_mouse()
+        if 'DOWN' in directions:
+            if self.menu.move_down(first_push):
+                get_sound_thread().play_sfx('Select 6')
+        elif 'UP' in directions:
+            if self.menu.move_up(first_push):
+                get_sound_thread().play_sfx('Select 6')
+
+        if event == 'BACK':
+            get_sound_thread().play_sfx('Select 4')
+            game.state.back()
+        elif event == 'SELECT':
+            selection = self.menu.current_index
+            if selection < len(self.save_slots) and self.save_slots[selection].kind:
+                get_sound_thread().play_sfx('Save')
+                load_save_slot(self.save_slots[selection])
+                return 'repeat'
+            get_sound_thread().play_sfx('Error')
+
+    def update(self):
+        super().update()
+        self.menu.update()
+
+    def draw(self, surf):
+        surf = super().draw(surf)
+        self.menu.draw(surf, center=(WINWIDTH//2, WINHEIGHT//2))
+        return surf
+
 class OptionMenuState(MapState):
     name = 'option_menu'
 
@@ -486,6 +553,13 @@ class OptionMenuState(MapState):
             options.append('Save')
             info_desc.append('Save_desc')
             ignore.append(False)
+
+        if save.SAVE_THREAD:
+            save.SAVE_THREAD.join()
+        save.check_save_slots()
+        options.append('Load')
+        info_desc.append('Load a saved game.')
+        ignore.append(not any(save_slot.kind for save_slot in save.SAVE_SLOTS))
 
         if cf.SETTINGS['fullscreen']:
             options.append('Quit Game')
@@ -593,6 +667,8 @@ class OptionMenuState(MapState):
             elif selection == 'Unit':
                 game.memory['next_state'] = 'unit_menu'
                 game.state.change('transition_to')
+            elif selection == 'Load':
+                game.state.change('in_chapter_load')
             elif selection == 'Quit Game':
                 game.memory['option_owner'] = selection
                 game.memory['option_menu'] = self.menu
@@ -1876,6 +1952,7 @@ class ItemDiscardState(MapState):
 
 class WeaponChoiceState(MapState):
     name = 'weapon_choice'
+    blocks_fast_forward = True
 
     def get_options(self, unit) -> list:
         if game.memory.get('valid_weapons'):
@@ -2088,6 +2165,7 @@ class SpellLoadoutChoiceState(MapState):
     force-equip via EquipItem rather than going through can_equip. autoequip is
     taught to leave Mari's equipped loadout spell alone (see Unit.is_mari_loadout_item)."""
     name = 'spell_loadout_choice'
+    blocks_fast_forward = True
 
     def start(self):
         self.cur_unit = game.cursor.cur_unit
@@ -2259,6 +2337,7 @@ class AbilityMultiItemChoiceState(WeaponChoiceState):
 
 class AbilitySubmenuChoiceState(MapState):
     name = 'ability_submenu_choice'
+    blocks_fast_forward = True
 
     def start(self):
         # taking a page out of mag's book

@@ -7,7 +7,7 @@ import time
 from app import lt_log
 from app.utilities import file_utils
 
-from app.constants import WINWIDTH, WINHEIGHT, VERSION, FPS
+from app.constants import WINWIDTH, WINHEIGHT, VERSION, FPS, FRAMERATE
 from app.engine import engine
 
 import app.engine.config as cf
@@ -125,6 +125,22 @@ def check_soft_reset(game, inp) -> bool:
         inp.is_pressed('SELECT') and inp.is_pressed('BACK') and \
         inp.is_pressed('START')
 
+def check_main_menu_reset(raw_events: list) -> bool:
+    return any(
+        event.type == engine.KEYDOWN and
+        event.key == engine.key_map['r'] and
+        getattr(event, 'mod', 0) & engine.KMOD_CTRL
+        for event in raw_events
+    )
+
+def reset_to_main_menu(game):
+    """Immediately discard the active runtime state and return to the title."""
+    game.state.clear()
+    game.state.process_temp_state()
+    game.memory.clear()
+    game.state.change('title_start')
+    game.state.process_temp_state()
+
 def check_runtime_debugger(runtime_debugger, raw_events: list) -> bool:
     if not runtime_debugger or not cf.SETTINGS['debug']:
         return False
@@ -147,6 +163,35 @@ def check_runtime_debugger(runtime_debugger, raw_events: list) -> bool:
             runtime_debugger.handle_hotkey(hotkeys[event.key])
             handled = True
     return handled
+
+def get_fast_forward_steps(inp) -> int:
+    if not inp.is_pressed('FAST_FORWARD'):
+        return 1
+    speed = cf.SETTINGS.get('fast_forward_speed', cf.DEFAULT_FAST_FORWARD_SPEED)
+    speed = cf.normalize_fast_forward_speed(speed)
+    return speed // 100
+
+def blocks_fast_forward(game) -> bool:
+    current_state = game.state.current_state()
+    return bool(current_state and getattr(current_state, 'blocks_fast_forward', False))
+
+def update_game_state(game, event, surf):
+    surf, repeat = game.state.update(event, surf)
+    while repeat:  # Let the game traverse through state chains
+        surf, repeat = game.state.update([], surf)
+    return surf
+
+def update_game_state_for_frame(game, event, surf, num_game_updates: int, game_step_ms: int):
+    updates_run = 0
+    for update_idx in range(num_game_updates):
+        if update_idx and blocks_fast_forward(game):
+            break
+        if update_idx:
+            engine.advance_time(game_step_ms)
+        update_event = event if update_idx == 0 else []
+        surf = update_game_state(game, update_event, surf)
+        updates_run += 1
+    return surf, updates_run
 
 def run(game):
     from app.engine.sound import get_sound_thread
@@ -192,6 +237,12 @@ def run(game):
         event = inp.process_input(raw_events)
         check_runtime_debugger(runtime_debugger, raw_events)
 
+        if check_main_menu_reset(raw_events):
+            _soft_reset_start_time = None
+            _error_mode = False
+            reset_to_main_menu(game)
+            continue
+
         # Handle soft reset
         if check_soft_reset(game, inp):
             # Set the start time if not already set
@@ -200,9 +251,7 @@ def run(game):
             if time.time() - SOFT_RESET_TIME >= _soft_reset_start_time:
                 _soft_reset_start_time = None
                 _error_mode = False
-                game.memory.clear()
-                game.state.change('title_start')
-                game.state.update([], surf)
+                reset_to_main_menu(game)
                 continue
         else:
             _soft_reset_start_time = None
@@ -221,10 +270,10 @@ def run(game):
                         runtime_debugger.update()
                     except Exception:
                         logging.exception('Runtime debugger update failed.')
-                surf, repeat = game.state.update(event, surf)
-                while repeat:  # Let's the game traverse through state chains
-                    # print("Repeating States:\t", game.state.state)
-                    surf, repeat = game.state.update([], surf)
+                num_game_updates = get_fast_forward_steps(inp)
+                game_step_ms = engine.get_delta() or FRAMERATE
+                surf, _ = update_game_state_for_frame(
+                    game, event, surf, num_game_updates, game_step_ms)
                 # print("States:\t\t\t", game.state.state)
 
                 update_fps_title(fps_records, bool(cf.SETTINGS['display_fps']))
@@ -286,9 +335,15 @@ def run_in_isolation(obj):
             break
         event = get_input_manager().process_input(raw_events)
 
-        obj.take_input(event)
-        obj.update()
-        surf = obj.draw(surf)
+        num_game_updates = get_fast_forward_steps(get_input_manager())
+        game_step_ms = engine.get_delta() or FRAMERATE
+        for update_idx in range(num_game_updates):
+            if update_idx:
+                engine.advance_time(game_step_ms)
+            update_event = event if update_idx == 0 else []
+            obj.take_input(update_event)
+            obj.update()
+            surf = obj.draw(surf)
 
         get_sound_thread().update(raw_events)
 

@@ -18,12 +18,14 @@ controls = {'key_SELECT': engine.subsurface(SPRITES.get('buttons'), (0, 66, 14, 
             'key_LEFT': engine.subsurface(SPRITES.get('buttons'), (1, 4, 13, 12)),
             'key_RIGHT': engine.subsurface(SPRITES.get('buttons'), (1, 19, 13, 12)),
             'key_DOWN': engine.subsurface(SPRITES.get('buttons'), (1, 34, 12, 13)),
-            'key_UP': engine.subsurface(SPRITES.get('buttons'), (1, 50, 12, 13))}
-control_order = ('key_SELECT', 'key_BACK', 'key_INFO', 'key_AUX', 'key_LEFT', 'key_RIGHT', 'key_UP', 'key_DOWN', 'key_START')
+            'key_UP': engine.subsurface(SPRITES.get('buttons'), (1, 50, 12, 13)),
+            'key_FAST_FORWARD': engine.subsurface(SPRITES.get('buttons'), (0, 165, 33, 9))}
+control_order = ('key_SELECT', 'key_BACK', 'key_INFO', 'key_AUX', 'key_LEFT', 'key_RIGHT', 'key_UP', 'key_DOWN', 'key_START', 'key_FAST_FORWARD')
 
 config = [('animation', ['Always', 'Your Turn', 'Combat Only', 'Never'], 0),
           ('screen_size', [1, 2, 3, 4, 5, 6], 18),
           ('display_fps', bool, 2),
+          ('fast_forward_speed', list(cf.FAST_FORWARD_SPEEDS), 1),
           ('battle_bg', bool, 17),
           ('unit_speed', list(reversed(range(15, 180, 15))), 1),
           ('text_speed', cf.text_speed_options, 2),
@@ -249,6 +251,8 @@ class SettingsMenuState(State):
         else:
             text = 'keymap_desc'
         text = text_funcs.translate(text)
+        if text == 'fast_forward_speed_desc':
+            text = 'Set hold-to-fast-forward speed (200% to 800%).'
         FONT['text'].blit_center(text, surf, (WINWIDTH//2, WINHEIGHT - height))
 
     def draw(self, surf):

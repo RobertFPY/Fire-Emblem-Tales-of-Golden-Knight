@@ -14590,6 +14590,7 @@
             [
                 "multi_status_on_equip",
                 [
+                    "Dragon_Medal_Effect",
                     "Dragonskin_T4",
                     "Renewal_T3"
                 ]
@@ -14598,7 +14599,8 @@
                 "change_desc_on_equip",
                 {
                     "list_unit": [
-                        "Martin"
+                        "Martin",
+                        "Martin_Clone"
                     ],
                     "desc_for_unit": "This unit gains a Dragon-type class. This unit's attack will always be effective against \"Dragon-type\" units.",
                     "desc_for_other": "Unit's attack is effective against \"Dragon-type\" units.",
@@ -14618,12 +14620,16 @@
                 null
             ],
             [
-                "prf_class",
-                [
-                    "Martin_Lord",
-                    "Martin_Dragon",
-                    "Martin_Dark_Dragon"
-                ]
+                "prf_unit_or_tags",
+                {
+                    "units": [
+                        "Martin",
+                        "Martin_Clone"
+                    ],
+                    "tags": [
+                        "Dragon"
+                    ]
+                }
             ]
         ]
     },
@@ -14648,6 +14654,7 @@
             [
                 "multi_status_on_equip",
                 [
+                    "Dragon_Medal_Effect",
                     "Dragonskin_T4"
                 ]
             ],
@@ -14655,7 +14662,8 @@
                 "change_desc_on_equip",
                 {
                     "list_unit": [
-                        "Martin"
+                        "Martin",
+                        "Martin_Clone"
                     ],
                     "desc_for_unit": "This unit gains a Dragon-type class. This unit's attack will always be effective against \"Dragon-type\" units.",
                     "desc_for_other": "Unit's attack is effective against \"Dragon-type\" units.",
@@ -14675,11 +14683,99 @@
                 null
             ],
             [
-                "prf_class",
+                "prf_unit_or_tags",
+                {
+                    "units": [
+                        "Martin",
+                        "Martin_Clone"
+                    ],
+                    "tags": [
+                        "Dragon"
+                    ]
+                }
+            ]
+        ]
+    },
+    {
+        "nid": "Dragon_Medal_Override",
+        "name": "Dragon Medal Override",
+        "desc": "Dragon Medal Override",
+        "icon_nid": "Skills",
+        "icon_index": [
+            0,
+            0
+        ],
+        "components": [
+            [
+                "effective_damage",
+                {
+                    "effective_tags": [
+                        "Dragon"
+                    ],
+                    "effective_multiplier": 3.0,
+                    "effective_bonus_damage": 0,
+                    "show_effectiveness_flash": true,
+                    "weapon_effectiveness_multiplied": true
+                }
+            ]
+        ]
+    },
+    {
+        "nid": "Shield_of_Cartas",
+        "name": "Cartas's Shield",
+        "desc": "The shield belonged to Duke Cartas.\nAt the start of each turn, if HP is\nunder half, recover to half.",
+        "icon_nid": "Armor",
+        "icon_index": [
+            0,
+            0
+        ],
+        "components": [
+            [
+                "status_on_equip",
+                "Shield_of_Cartas"
+            ],
+            [
+                "accessory",
+                null
+            ],
+            [
+                "equippable_accessory",
+                null
+            ],
+            [
+                "prf_unit",
                 [
-                    "Martin_Lord",
-                    "Martin_Dragon",
-                    "Martin_Dark_Dragon"
+                    "Camus"
+                ]
+            ]
+        ]
+    },
+    {
+        "nid": "Armor_of_Iote",
+        "name": "Iote's Armor",
+        "desc": "The armor belonged to King Iote.\nHalved bonus damage to the wielder,\nnegated critical attack.\n",
+        "icon_nid": "Armor",
+        "icon_index": [
+            0,
+            1
+        ],
+        "components": [
+            [
+                "status_on_equip",
+                "Armor_of_Iote"
+            ],
+            [
+                "accessory",
+                null
+            ],
+            [
+                "equippable_accessory",
+                null
+            ],
+            [
+                "prf_unit",
+                [
+                    "Michalis"
                 ]
             ]
         ]
@@ -17085,66 +17181,6 @@
             [
                 "multi_target",
                 3
-            ]
-        ]
-    },
-    {
-        "nid": "Shield_of_Cartas",
-        "name": "Cartas's Shield",
-        "desc": "The shield belonged to Duke Cartas.\nAt the start of each turn, if HP is\nunder half, recover to half.",
-        "icon_nid": "Armor",
-        "icon_index": [
-            0,
-            0
-        ],
-        "components": [
-            [
-                "status_on_equip",
-                "Shield_of_Cartas"
-            ],
-            [
-                "accessory",
-                null
-            ],
-            [
-                "equippable_accessory",
-                null
-            ],
-            [
-                "prf_unit",
-                [
-                    "Camus"
-                ]
-            ]
-        ]
-    },
-    {
-        "nid": "Armor_of_Iote",
-        "name": "Iote's Armor",
-        "desc": "The armor belonged to King Iote.\nHalved bonus damage to the wielder,\nnegated critical attack.\n",
-        "icon_nid": "Armor",
-        "icon_index": [
-            0,
-            1
-        ],
-        "components": [
-            [
-                "status_on_equip",
-                "Armor_of_Iote"
-            ],
-            [
-                "accessory",
-                null
-            ],
-            [
-                "equippable_accessory",
-                null
-            ],
-            [
-                "prf_unit",
-                [
-                    "Michalis"
-                ]
             ]
         ]
     },

@@ -15,6 +15,7 @@ import logging
 constants = {'current_time': 0,
              'last_time': 0,
              'delta_t': 0,
+             'true_time': None,
              'standalone': True,
              'running': True}
 
@@ -97,10 +98,24 @@ def on_end(crash=False):
 
 # === timing functions ===
 def update_time():
-    # All measured in milliseconds
+    """Advance game time by the real time elapsed since the last frame."""
+    true_time = pygame.time.get_ticks()
+    last_true_time = constants['true_time']
+    if last_true_time is None or true_time < last_true_time:
+        # pygame's clock resets when the editor closes and reopens the engine.
+        constants['current_time'] = true_time
+        constants['last_time'] = true_time
+        constants['delta_t'] = 0
+    else:
+        advance_time(true_time - last_true_time)
+    constants['true_time'] = true_time
+
+def advance_time(milliseconds: int):
+    """Advance virtual game time without changing pygame's real clock."""
+    milliseconds = max(0, int(milliseconds))
     constants['last_time'] = constants['current_time']
-    constants['current_time'] = pygame.time.get_ticks()
-    constants['delta_t'] = constants['current_time'] - constants['last_time']
+    constants['current_time'] += milliseconds
+    constants['delta_t'] = milliseconds
 
 def get_time() -> int:
     return constants['current_time']
@@ -272,6 +287,7 @@ key_map = {"enter": pygame.K_RETURN,
            "tab": pygame.K_TAB,
            "backspace": pygame.K_BACKSPACE,
            "pageup": pygame.K_PAGEUP,
+           "r": pygame.K_r,
            "f11": pygame.K_F11,
            "f12": pygame.K_F12,
            "`": pygame.K_BACKQUOTE,

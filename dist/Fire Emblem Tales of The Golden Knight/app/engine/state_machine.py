@@ -72,6 +72,7 @@ class StateMachine():
              'free': general_states.FreeState,
              'option_menu': general_states.OptionMenuState,
              'option_child': general_states.OptionChildState,
+             'in_chapter_load': general_states.InChapterLoadState,
              'settings_menu': settings.SettingsMenuState,
              'objective_menu': objective_menu.ObjectiveMenuState,
              'unit_menu': unit_menu_state.UnitMenuState,

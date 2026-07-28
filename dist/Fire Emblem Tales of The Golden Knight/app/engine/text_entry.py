@@ -128,6 +128,7 @@ class TextEntryState(MapState):
 class TextConfirmState(MapState):
     name = 'text_confirm'
     transparent = True
+    blocks_fast_forward = True
 
     def start(self):
         self.header = 'Finish text entry?'

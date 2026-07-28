@@ -144,7 +144,7 @@ class MockEvent(Event):
         if event_prefab.version() != EventVersion.EVENT:
             self.processor = MockPythonEventProcessor(
                 'Mock', event_prefab.source, self.game, command_idx,
-                self._preload_setup_command)
+                self._preload_setup_command, context=local_args)
         else:
             self.processor = MockEventProcessor(
                 'Mock', event_prefab.source, self.text_evaluator,
@@ -257,8 +257,10 @@ class MockPythonEventProcessor(PythonEventProcessor):
     def __init__(self, nid, source, mock_game=None, command_pointer: int = 0,
                  skipped_command_callback: Optional[
                      Callable[[event_commands.EventCommand], None]
-                 ] = None):
+                 ] = None,
+                 context: dict = None):
         super().__init__(
             nid, source, mock_game, command_pointer,
+            context=context,
             include_start_command=True,
             skipped_command_callback=skipped_command_callback)

@@ -1292,6 +1292,8 @@ def copy_stat(self: Event, unit, unit2, flags=None):
         return
 
     unit1.stats = unit2.stats.copy()
+    action.do(action.SetLevel(unit1, unit2.level))
+    action.do(action.SetExp(unit1, unit2.exp))
 
 def add_unit(self: Event, unit, position=None, entry_type=None, placement=None, animation_type=None, flags=None):
     new_unit = self._get_unit(unit)

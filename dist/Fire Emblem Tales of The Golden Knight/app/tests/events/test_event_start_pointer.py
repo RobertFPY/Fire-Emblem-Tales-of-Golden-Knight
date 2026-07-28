@@ -8,7 +8,8 @@ from app.data.resources.resources import RESOURCES
 from app.data.serialization.versions import CURRENT_SERIALIZATION_VERSION
 from app.engine import engine, game_state
 from app.events import event_commands
-from app.events.event_test import EventTestEvent, EventTestExitState
+from app.events.event_test import (EventTestEvent, EventTestExitState,
+                                   build_event_test_trigger)
 from app.events.event_prefab import (
     EventPrefab,
     get_event_command_pointer_from_line,
@@ -215,6 +216,29 @@ class EventTestLevelIntegrationTests(unittest.TestCase):
         self.assertEqual(self.game.level_vars['HasRapier'], True)
         self.assertTrue(isinstance(command, event_commands.Speak))
         self.assertEqual(command.parameters['SpeakerOrStyle'], 'Eirika')
+
+    def test_python_event_receives_selected_unit_context(self):
+        unit = self.game.get_unit('Eirika')
+        unit2 = self.game.get_unit('Seth')
+        prefab = EventPrefab('python_event_test_context')
+        prefab.level_nid = '0'
+        prefab.source = (
+            "#pyev1\n"
+            "if (unit.nid == 'Eirika' and unit1 is unit "
+            "and unit2.nid == 'Seth' and target is unit2 "
+            "and position == unit.position):\n"
+            "    $speak 'Eirika' 'Context works'"
+        )
+        trigger = build_event_test_trigger(self.game, 'Eirika', 'Seth')
+        event = EventTestEvent(prefab, self.game, trigger=trigger)
+
+        command = event.processor.fetch_next_command()
+
+        self.assertIs(trigger.unit1, unit)
+        self.assertIs(trigger.unit2, unit2)
+        self.assertEqual(trigger.position, unit.position)
+        self.assertTrue(isinstance(command, event_commands.Speak))
+        self.assertEqual(command.parameters['Text'], 'Context works')
 
     def test_commands_before_caret_rebuild_real_game_state(self):
         prefab = EventPrefab('classic_event_test_catch_up')

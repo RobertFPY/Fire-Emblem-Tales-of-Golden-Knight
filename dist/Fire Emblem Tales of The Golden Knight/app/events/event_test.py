@@ -17,6 +17,24 @@ from app.events.mock_event import (
 from app.events.python_eventing.utils import SAVE_COMMAND_NIDS
 
 
+def build_event_test_trigger(
+        game: GameState,
+        unit_nid=None,
+        unit2_nid=None) -> triggers.GenericTrigger:
+    unit = game.get_unit(unit_nid) if unit_nid else None
+    unit2 = game.get_unit(unit2_nid) if unit2_nid else None
+    if unit_nid and not unit:
+        raise ValueError(
+            "Event Test could not find unit %s in the loaded level."
+            % unit_nid)
+    if unit2_nid and not unit2:
+        raise ValueError(
+            "Event Test could not find unit2 %s in the loaded level."
+            % unit2_nid)
+    position = unit.position if unit else unit2.position if unit2 else None
+    return triggers.GenericTrigger(unit, unit2, position)
+
+
 class EventTestExitState(MapState):
     """Map-backed sentinel that closes an editor Event Test cleanly.
 
@@ -52,8 +70,9 @@ class EventTestEvent(Event):
             event_prefab: EventPrefab,
             game: GameState,
             command_idx: int = 0,
-            if_statement_strategy: Optional[IfStatementStrategy] = None):
-        super().__init__(event_prefab, triggers.GenericTrigger(), game)
+            if_statement_strategy: Optional[IfStatementStrategy] = None,
+            trigger: Optional[triggers.EventTrigger] = None):
+        super().__init__(event_prefab, trigger or triggers.GenericTrigger(), game)
 
         strategy = if_statement_strategy or IfStatementStrategy.ALWAYS_TRUE
         if event_prefab.version() != EventVersion.EVENT:
@@ -63,6 +82,7 @@ class EventTestEvent(Event):
                 game,
                 command_idx,
                 self._fast_forward_command,
+                context=self.local_args,
             )
         else:
             self.processor = MockEventProcessor(
