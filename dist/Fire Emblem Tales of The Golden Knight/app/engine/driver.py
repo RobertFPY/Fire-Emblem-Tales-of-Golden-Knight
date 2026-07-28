@@ -26,12 +26,14 @@ if "LT_PROFILE_THRESHOLD" in os.environ:
         _profile = False
         print(f'could not parse {os.environ["LT_PROFILE_THRESHOLD"]} as float')
 
-def start(title, from_editor=False):
+def start(title, from_editor=False, icon_path='favicon.ico', working_directory=None):
     global _base_window_title, _fps_title_visible, _last_fps_title_update
     if from_editor:
         engine.constants['standalone'] = False
     engine.init()
-    icon = engine.image_load('favicon.ico')
+    if working_directory:
+        os.chdir(working_directory)
+    icon = engine.image_load(icon_path)
     engine.set_icon(icon)
 
     from app.engine import sprites
@@ -57,6 +59,8 @@ def start(title, from_editor=False):
         print("Maybe not Windows? (but that's OK)")
 
     engine.DISPLAYSURF = engine.build_display(engine.get_screensize(True))
+    if working_directory:
+        os.chdir(working_directory)
     
     # must happen after pygame.display.set_mode
     # is called in engine.build_display

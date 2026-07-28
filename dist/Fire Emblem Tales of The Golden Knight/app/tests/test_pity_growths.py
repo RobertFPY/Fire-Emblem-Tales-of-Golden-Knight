@@ -26,11 +26,15 @@ class PityGrowthTests(unittest.TestCase):
                 patch('app.engine.unit_funcs.static_random.get_levelup', return_value=rng):
             return unit_funcs._pity_levelup(self.unit, level)
 
+    def assert_pity_bonus_applied(self, stat_changes):
+        for nid, change in stat_changes.items():
+            self.assertEqual(change, 0 if nid in ('CON', 'MOV') else 1)
+
     def test_unique_player_gets_four_pity_levelups_from_recruitment(self):
         for level in range(1, 5):
             self.unit.level = level
             stat_changes = self._pity_levelup_with_zero_growths(level)
-            self.assertTrue(all(change == 1 for change in stat_changes.values()))
+            self.assert_pity_bonus_applied(stat_changes)
 
         self.unit.level = 5
         stat_changes = self._pity_levelup_with_zero_growths(5)
@@ -43,7 +47,7 @@ class PityGrowthTests(unittest.TestCase):
             for level in range(4, 8):
                 self.unit.level = level
                 stat_changes = self._pity_levelup_with_zero_growths(level)
-                self.assertTrue(all(change == 1 for change in stat_changes.values()))
+                self.assert_pity_bonus_applied(stat_changes)
 
             self.unit.level = 8
             stat_changes = self._pity_levelup_with_zero_growths(8)
@@ -53,7 +57,7 @@ class PityGrowthTests(unittest.TestCase):
         self.unit.team = 'enemy'
         self.unit.generic = True
         generic_changes = self._pity_levelup_with_zero_growths(1)
-        self.assertTrue(all(change == 1 for change in generic_changes.values()))
+        self.assert_pity_bonus_applied(generic_changes)
 
         self.unit.generic = False
         named_changes = self._pity_levelup_with_zero_growths(1)

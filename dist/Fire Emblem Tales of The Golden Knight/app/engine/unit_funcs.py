@@ -185,6 +185,8 @@ def _pity_levelup(unit, level) -> dict:
     pity_bonus = 100 if _is_pity_level(unit, level) else 0
 
     def get_pity_growth_rate(pity_unit, nid):
+        if nid in ('CON', 'MOV'):
+            return growth_rate(pity_unit, nid)
         return growth_rate(pity_unit, nid) + pity_bonus
 
     return _random_levelup(unit, level, get_pity_growth_rate)
