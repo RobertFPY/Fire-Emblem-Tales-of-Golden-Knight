@@ -25,6 +25,7 @@ from app.data.database.database import DB
 from app.data.resources.resources import RESOURCES
 from app.engine.game_state import game
 from app.engine.runtime_debugger import RuntimeDebugger
+from app.engine.runtime_debugger_controller import get_controller
 from app.events import event_commands, event_validators
 from app.events.event_structs import ParseMode
 from app.events.event_version import EventVersion
@@ -701,6 +702,7 @@ class PendingCommand:
 
 class RuntimeDebuggerService:
     def __init__(self) -> None:
+        self._controller = get_controller()
         self._server: Optional[ThreadingHTTPServer] = None
         self._server_thread: Optional[threading.Thread] = None
         self._commands: queue.Queue[PendingCommand] = queue.Queue()
@@ -731,6 +733,7 @@ class RuntimeDebuggerService:
         if self._server:
             self.open_window()
             return
+        self._controller.refresh_catalog()
         self._catalog = {
             'items': [{
                 'nid': item.nid,
@@ -877,7 +880,7 @@ class RuntimeDebuggerService:
             except queue.Empty:
                 break
             try:
-                pending.result = self._dispatch(pending.op, pending.args)
+                pending.result = self._controller.dispatch(pending.op, pending.args)
             except Exception as exc:
                 pending.result = {'ok': False, 'message': str(exc)}
             finally:
@@ -886,7 +889,7 @@ class RuntimeDebuggerService:
         current_time = time.monotonic()
         if current_time - self._last_snapshot_time >= 0.25:
             try:
-                snapshot = self._build_snapshot()
+                snapshot = self._controller.build_snapshot(self._heartbeat)
             except Exception as exc:
                 with self._snapshot_lock:
                     snapshot = dict(self._snapshot)
@@ -1118,12 +1121,7 @@ class RuntimeDebuggerService:
         return commands
 
     def set_picked_position(self, position) -> None:
-        self._pick_revision += 1
-        self._picked_position = {
-            'x': int(position[0]),
-            'y': int(position[1]),
-            'revision': self._pick_revision,
-        }
+        self._controller.set_picked_position(position)
 
     def _publish_notification(self, message: str, ok: bool = True) -> None:
         self._notification_revision += 1
@@ -1134,19 +1132,7 @@ class RuntimeDebuggerService:
         }
 
     def handle_hotkey(self, op: str) -> None:
-        try:
-            if op == 'max_selected':
-                unit = RuntimeDebugger.selected_unit()
-                if not unit and self._selected_unit_nid:
-                    unit = game.get_unit(self._selected_unit_nid)
-                if not unit:
-                    raise ValueError('Move the game cursor onto a unit first.')
-                result = self._dispatch('max_unit', {'nid': unit.nid})
-            else:
-                result = self._dispatch(op, {})
-            self._publish_notification(result.get('message', 'Debugger hotkey completed.'), True)
-        except Exception as exc:
-            self._publish_notification(str(exc), False)
+        self._controller.handle_hotkey(op)
 
     @staticmethod
     def _get_unit(nid: str):

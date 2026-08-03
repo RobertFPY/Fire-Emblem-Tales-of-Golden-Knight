@@ -91,6 +91,20 @@ class RuntimeDebuggerTests(unittest.TestCase):
         self.assertIs(self.unit.equipped_weapon, equipped_weapon)
         self.assertIs(self.unit.equipped_accessory, equipped_accessory)
 
+    def test_go_to_chapter_queues_target_and_win_as_one_event(self) -> None:
+        with patch('app.engine.runtime_debugger.DB.levels', {'Next': object()}), \
+                patch.object(RuntimeDebugger, '_queue_event') as queue_event:
+            self.assertTrue(RuntimeDebugger.go_to_chapter('Next'))
+
+        queue_event.assert_called_once_with('set_next_chapter;Next\nwin_game')
+
+    def test_go_to_unknown_chapter_does_not_queue_an_event(self) -> None:
+        with patch('app.engine.runtime_debugger.DB.levels', {}), \
+                patch.object(RuntimeDebugger, '_queue_event') as queue_event:
+            self.assertFalse(RuntimeDebugger.go_to_chapter('Missing'))
+
+        queue_event.assert_not_called()
+
 
 if __name__ == '__main__':
     unittest.main()

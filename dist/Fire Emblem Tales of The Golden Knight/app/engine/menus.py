@@ -22,6 +22,7 @@ from app.engine.game_menus import menu_options
 from app.engine.achievements import Achievement
 from app.engine.graphics.text.text_renderer import fix_tags
 from app.engine.text_evaluator import TextEvaluator
+from app.engine.android_runtime import is_android_render_optimization_enabled
 
 from app.utilities import utils
 from app.utilities.enums import CharacterSet
@@ -409,6 +410,10 @@ class Simple():
     def update(self):
         if self.draw_cursor == 1:
             self.cursor.update()
+        if self.info_flag and self.options:
+            help_box = self.options[self.current_index].help_box
+            if help_box:
+                help_box.update()
 
     def draw_scroll_bar(self, surf, topleft):
         right = topleft[0] + self.get_menu_width()
@@ -1334,6 +1339,11 @@ class Trade(Simple):
 class Table(Simple):
     def __init__(self, owner, options, layout, topleft=None, background='menu_bg_base', info=None):
         self.mode = None
+        self._android_bg_surf = None
+        self._android_bg_key = None
+        self.cache_static_options = False
+        self._android_static_options_surf = None
+        self._android_static_options_key = None
         super().__init__(owner, options, topleft, background, info)
 
         self.rows, self.columns = layout
@@ -1349,7 +1359,33 @@ class Table(Simple):
 
     def set_mode(self, mode):
         self.mode = mode
+        self._invalidate_android_bg_cache()
         self.update_options()
+
+    def _invalidate_android_bg_cache(self):
+        self._android_bg_surf = None
+        self._android_bg_key = None
+        self._invalidate_android_static_options_cache()
+
+    def _invalidate_android_static_options_cache(self):
+        self._android_static_options_surf = None
+        self._android_static_options_key = None
+
+    def update_bg(self):
+        """Keep Android's cached background aligned with the standard API."""
+        self._invalidate_android_bg_cache()
+
+    def set_ignore(self, ignores):
+        super().set_ignore(ignores)
+        self._invalidate_android_static_options_cache()
+
+    def set_color(self, colors):
+        super().set_color(colors)
+        self._invalidate_android_static_options_cache()
+
+    def set_text(self, idx, text):
+        super().set_text(idx, text)
+        self._invalidate_android_static_options_cache()
 
     def set_fake_cursor(self, val):
         self.fake_cursor_idx = val
@@ -1370,6 +1406,7 @@ class Table(Simple):
             else:
                 option = menu_options.BasicOption(idx, option)
             self.options.append(option)
+        self._invalidate_android_bg_cache()
 
     def move_to(self, idx):
         scroll = self.scroll
@@ -1551,7 +1588,7 @@ class Table(Simple):
         max_height = max(option.height() for option in self.options)
         return (max_height - max_height%8) * self.rows + 8
 
-    def create_bg_surf(self):
+    def _create_bg_surf_uncached(self):
         bg_surf = create_base_surf(self.get_menu_width(), self.get_menu_height(), self.background)
         surf = engine.create_surface((bg_surf.get_width() + 2, bg_surf.get_height() + 4), transparent=True)
         surf.blit(bg_surf, (2, 4))
@@ -1565,6 +1602,20 @@ class Table(Simple):
             surf.blit(sprite, (surf.get_width() - sprite.get_width() - 1, surf.get_height() - sprite.get_height() - 5))
         surf = image_mods.make_translucent(surf, .1)
         return surf
+
+    def create_bg_surf(self):
+        if not is_android_render_optimization_enabled():
+            return self._create_bg_surf_uncached()
+
+        key = (
+            self.get_menu_width(), self.get_menu_height(), self.background,
+            self.gem, self.shimmer,
+        )
+        if getattr(self, '_android_bg_surf', None) is None \
+                or getattr(self, '_android_bg_key', None) != key:
+            self._android_bg_surf = self._create_bg_surf_uncached()
+            self._android_bg_key = key
+        return self._android_bg_surf
 
     def draw_info(self, surf):
         help_box = self.options[self.current_index].help_box
@@ -1586,6 +1637,55 @@ class Table(Simple):
         option_height = 32 if self.mode == 'achievements' else 16
         self.scroll_bar.draw(surf, topright, self.scroll, self.rows, num_rows, option_height)
 
+    def _can_cache_android_static_options(self, choices) -> bool:
+        return (
+            is_android_render_optimization_enabled()
+            and self.cache_static_options
+            and self.mode is None
+            and bool(choices)
+            and all(isinstance(choice, menu_options.BasicOption) for choice in choices)
+        )
+
+    def _draw_android_static_options(self, surf, topleft, choices, width, height):
+        key = (
+            self.scroll, self.rows, self.columns, width, height,
+            tuple((choice.idx, choice.display_text, choice.font, choice.get_color()) for choice in choices),
+        )
+        if self._android_static_options_surf is None or self._android_static_options_key != key:
+            cache_surf = engine.create_surface(
+                (self.get_menu_width(), self.get_menu_height()), transparent=True,
+            )
+            for idx, choice in enumerate(choices):
+                top = 4 + (idx // self.columns * height)
+                left = idx % self.columns * width
+                choice.draw(cache_surf, left, top)
+            self._android_static_options_surf = cache_surf
+            self._android_static_options_key = key
+        surf.blit(self._android_static_options_surf, topleft)
+
+    @staticmethod
+    def _draw_android_option_highlight(surf, left, top, menu_width):
+        highlight_surf = SPRITES.get('menu_highlight')
+        highlight_width = highlight_surf.get_width()
+        for slot in range((menu_width - 10) // highlight_width):
+            surf.blit(highlight_surf, (left + 5 + slot * highlight_width, top + 9))
+
+    def _draw_android_dynamic_options(self, surf, topleft, choices, width, height, draw_scroll_bar):
+        start_index = self.scroll * self.columns
+        menu_width = width - 8 if draw_scroll_bar else width
+        for idx, _choice in enumerate(choices):
+            option_index = start_index + idx
+            top = topleft[1] + 4 + (idx // self.columns * height)
+            left = topleft[0] + (idx % self.columns * width)
+            is_current = option_index == self.current_index and self.takes_input and self.draw_cursor
+            is_fake = option_index == self.fake_cursor_idx
+            if is_current or is_fake:
+                self._draw_android_option_highlight(surf, left, top, menu_width)
+            if is_fake:
+                self.stationary_cursor.draw(surf, left, top)
+            if is_current:
+                self.cursor.draw(surf, left, top)
+
     def draw(self, surf):
         topleft = self.get_topleft()
         bg_surf = self.create_bg_surf()
@@ -1603,6 +1703,12 @@ class Table(Simple):
         width -= width%8
         height = max(option.height() for option in self.options)
         if choices:
+            if self._can_cache_android_static_options(choices):
+                self._draw_android_static_options(surf, topleft, choices, width, height)
+                self._draw_android_dynamic_options(
+                    surf, topleft, choices, width, height, draw_scroll_bar,
+                )
+                return surf
             for idx, choice in enumerate(choices):
                 top = topleft[1] + 4 + (idx // self.columns * height)
                 left = topleft[0] + (idx % self.columns * width)

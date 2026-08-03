@@ -5,6 +5,7 @@ from typing import List
 from app.constants import WINHEIGHT, WINWIDTH
 from app.data.database.database import DB
 from app.engine import config, engine
+from app.engine.android_runtime import is_android_runtime
 from app.engine.fonts import FONT
 from app.engine.game_state import game
 from app.engine.graphics.text.text_renderer import render_text, text_width
@@ -20,12 +21,23 @@ from app.utilities.typing import NID
 
 
 class DebugState(MapState):
-    """Opens the independent runtime debugger without taking game input."""
+    """Route the debug menu to the platform-appropriate frontend."""
 
     def start(self):
         if config.SETTINGS['debug']:
-            from app.engine import runtime_debugger_service
-            runtime_debugger_service.ensure_window()
+            if is_android_runtime():
+                # The state machine applies queued transitions in order.  Pop
+                # this short-lived router and the command menu that launched it
+                # before pushing the persistent map drawer.
+                state_names = game.state.state_names()
+                game.state.back()
+                if len(state_names) >= 2 and state_names[-2] == 'option_menu':
+                    game.state.back()
+                game.state.change('android_debugger')
+                return 'repeat'
+            else:
+                from app.engine import runtime_debugger_service
+                runtime_debugger_service.ensure_window()
         game.state.back()
         return 'repeat'
 
@@ -51,8 +63,8 @@ class DebugPositionPickerState(MapState):
             get_sound_thread().play_sfx('Select 4')
             game.state.back()
         elif event == 'SELECT':
-            from app.engine import runtime_debugger_service
-            runtime_debugger_service.set_picked_position(game.cursor.position)
+            from app.engine.runtime_debugger_controller import get_controller
+            get_controller().set_picked_position(game.cursor.position)
             get_sound_thread().play_sfx('Select 1')
             game.state.back()
 
@@ -152,10 +164,10 @@ class DebugConsoleState(MapState):
         self.overflow = False
 
     def take_input(self, event):
-        current_time = engine.get_time()
+        current_time = engine.get_true_time()
         game.cursor.take_input()
 
-        for pg_event in engine.events:
+        for pg_event in get_input_manager().get_input_events():
             if pg_event.type == engine.KEYDOWN:
                 if pg_event.key == engine.key_map['enter']:
                     self.parse_command(self.current_command)

@@ -260,6 +260,7 @@ class RuntimeDebugger:
     def go_to_chapter(level_nid: NID) -> bool:
         if level_nid not in DB.levels:
             return False
-        action.do(action.SetGameVar('_goto_level', level_nid))
-        RuntimeDebugger.complete_current_chapter()
+        # Set the target inside the event that ends the current level.  If the
+        # event is never started, no _goto_level redirect is left behind.
+        RuntimeDebugger._queue_event(f'set_next_chapter;{level_nid}\nwin_game')
         return True

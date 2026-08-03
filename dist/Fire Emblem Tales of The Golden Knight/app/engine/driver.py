@@ -9,6 +9,7 @@ from app.utilities import file_utils
 
 from app.constants import WINWIDTH, WINHEIGHT, VERSION, FPS, FRAMERATE
 from app.engine import engine
+from app.engine.performance import RUNTIME_PROFILER
 
 import app.engine.config as cf
 
@@ -37,8 +38,10 @@ def start(title, from_editor=False, icon_path='favicon.ico', working_directory=N
     engine.set_icon(icon)
 
     from app.engine import sprites
-    sprites.load_images()
-
+    # Sprite decoding must be explicit here instead of happening while
+    # app.engine.sprites is imported. Custom components can import action.py
+    # while resources are still loading, before Android has installed its
+    # absolute-path image loader.
     from app.engine import game_counters
     # Reset the animation counters for a new engine start
     # otherwise, the animation counters would be at a large number instead of 0
@@ -59,6 +62,10 @@ def start(title, from_editor=False, icon_path='favicon.ico', working_directory=N
         print("Maybe not Windows? (but that's OK)")
 
     engine.DISPLAYSURF = engine.build_display(engine.get_screensize(True))
+    # Decoding is intentionally deferred until the display format is known.
+    # convert()/convert_alpha() here makes the common blit path avoid a
+    # per-blit format conversion on SDL2 Android software surfaces.
+    sprites.load_images(force=from_editor, optimize_for_display=True)
     if working_directory:
         os.chdir(working_directory)
     
@@ -129,6 +136,16 @@ def check_soft_reset(game, inp) -> bool:
         inp.is_pressed('SELECT') and inp.is_pressed('BACK') and \
         inp.is_pressed('START')
 
+def poll_events(inp):
+    """Poll the OS once and never pass the QUIT sentinel to InputManager."""
+    with RUNTIME_PROFILER.section('input_poll'):
+        raw_events = engine.get_events()
+    if raw_events == engine.QUIT:
+        return raw_events, None
+    with RUNTIME_PROFILER.section('input_process'):
+        event = inp.process_input(raw_events)
+    return raw_events, event
+
 def check_main_menu_reset(raw_events: list) -> bool:
     return any(
         event.type == engine.KEYDOWN and
@@ -139,10 +156,8 @@ def check_main_menu_reset(raw_events: list) -> bool:
 
 def reset_to_main_menu(game):
     """Immediately discard the active runtime state and return to the title."""
-    game.state.clear()
-    game.state.process_temp_state()
-    game.memory.clear()
-    game.state.change('title_start')
+    from app.engine.runtime_reset import queue_return_to_title
+    queue_return_to_title(game)
     game.state.process_temp_state()
 
 def check_runtime_debugger(runtime_debugger, raw_events: list) -> bool:
@@ -175,27 +190,134 @@ def get_fast_forward_steps(inp) -> int:
     speed = cf.normalize_fast_forward_speed(speed)
     return speed // 100
 
+MAX_FAST_FORWARD_STEP_MS = 34
+
+def get_fast_forward_step_ms(host_delta: int) -> int:
+    """Bound extra virtual-time steps without tying them to a 60 FPS host."""
+    if host_delta <= 0:
+        return FRAMERATE
+    return min(host_delta, MAX_FAST_FORWARD_STEP_MS)
+
 def blocks_fast_forward(game) -> bool:
     current_state = game.state.current_state()
     return bool(current_state and getattr(current_state, 'blocks_fast_forward', False))
 
-def update_game_state(game, event, surf):
-    surf, repeat = game.state.update(event, surf)
+def update_game_state(game, event, surf, draw=True, input_manager=None):
+    if input_manager is None:
+        from app.engine.input_manager import get_input_manager
+        input_manager = get_input_manager()
+    surf, repeat = game.state.update(event, surf, draw=draw)
+    # A host frame has one OS input snapshot.  State transitions can require
+    # several immediate updates and fast-forward can add more simulation
+    # updates, but neither may replay key edges, clicks, or text input.
+    input_manager.consume_transient_input()
     while repeat:  # Let the game traverse through state chains
-        surf, repeat = game.state.update([], surf)
+        surf, repeat = game.state.update([], surf, draw=draw)
     return surf
 
-def update_game_state_for_frame(game, event, surf, num_game_updates: int, game_step_ms: int):
+def update_game_state_for_frame(game, event, surf, num_game_updates: int, game_step_ms: int,
+                                input_manager=None):
+    # Fast-forward simulates several updates from one host frame. Rendering
+    # every intermediate update is invisible (only the final surface is
+    # presented) and expensive, especially for map composition. Keep the draw
+    # inside StateMachine.update to preserve its established lifecycle order.
+    deferred_render = num_game_updates > 1
+    # Choice and other interactive states explicitly block fast-forward. If
+    # one is already current, permit one normal update and draw it.
+    planned_updates = (
+        1 if deferred_render and blocks_fast_forward(game)
+        else num_game_updates)
     updates_run = 0
-    for update_idx in range(num_game_updates):
+    draws_run = 0
+    for update_idx in range(planned_updates):
         if update_idx and blocks_fast_forward(game):
             break
         if update_idx:
             engine.advance_time(game_step_ms)
         update_event = event if update_idx == 0 else []
-        surf = update_game_state(game, update_event, surf)
+        # A fast-forwarded frame simulates several steps but renders only the
+        # final one. Crucially, the draw remains inside
+        # StateMachine.update(), after start/begin/update and before queued
+        # transitions are committed -- exactly the lifecycle position used by
+        # desktop.  A state pushed by this final step is therefore not drawn
+        # until its own normal update runs on the next host frame.
+        draw_this_update = not deferred_render or update_idx == planned_updates - 1
+        surf = update_game_state(
+            game, update_event, surf,
+            draw=draw_this_update, input_manager=input_manager)
         updates_run += 1
+        presentation_barrier = bool(
+            hasattr(game.state, 'consume_presentation_barrier') and
+            game.state.consume_presentation_barrier())
+        if draw_this_update:
+            draws_run += 1
+        elif presentation_barrier:
+            draws_run += 1
+        if presentation_barrier:
+            break
+    # If a substep entered a state that blocks fast-forward, it can end this
+    # host frame before the planned final draw.  Retaining the last surface
+    # for one frame is safe; the next frame is planned as one normal update
+    # and will draw the newly-entered state in lifecycle order.
+    game._last_fast_forward_draws = draws_run
     return surf, updates_run
+
+
+def _performance_counters(game, requested_updates=1, updates_run=1,
+                          fast_forward_step_ms=FRAMERATE):
+    """Cheap counters that reveal scene growth in profiling logs."""
+    units = getattr(game, 'units', ())
+    positioned = sum(1 for unit in units if getattr(unit, 'position', None))
+    tilemap = getattr(game, 'tilemap', None)
+    level = getattr(game, 'level', None)
+    state_machine = getattr(game, 'state', None)
+    current_state = state_machine.current_state() if state_machine else None
+    counters = {
+        'state': state_machine.current() if state_machine else None,
+        'state_stack': state_machine.state_names() if state_machine else (),
+        'units': len(units),
+        'on_map': positioned,
+        'anims': len(getattr(tilemap, 'animations', ())) if tilemap else 0,
+        'weather': len(getattr(tilemap, 'weather', ())) if tilemap else 0,
+        'level': getattr(level, 'nid', None),
+        'tilemap': getattr(tilemap, 'nid', None),
+        'regions': len(getattr(level, 'regions', ())) if level else 0,
+    }
+    active_event = getattr(current_state, 'event', None)
+    if active_event:
+        counters['event_nid'] = getattr(active_event, 'nid', None)
+        processor = getattr(active_event, 'processor', None)
+        command_index = getattr(active_event, '_profile_command_index', None)
+        if command_index is None:
+            command_index = getattr(processor, 'command_pointer', None)
+        if command_index is None:
+            command_index = getattr(processor, 'curr_cmd_idx', None)
+        counters['event_command_index'] = command_index
+        counters['event_command'] = getattr(
+            active_event, '_profile_command_nid', None)
+        if counters['event_command'] is None:
+            commands = getattr(processor, 'commands', ())
+            if isinstance(command_index, int) and 0 <= command_index < len(commands):
+                counters['event_command'] = getattr(commands[command_index], 'nid', None)
+    if RUNTIME_PROFILER.enabled:
+        counters.update({
+            'ff_requested': requested_updates,
+            'ff_updates': updates_run,
+            'ff_draws': getattr(game, '_last_fast_forward_draws', 1),
+            'ff_presents': 1,
+            'ff_step_ms': fast_forward_step_ms,
+        })
+        combat = getattr(current_state, 'combat', None)
+        if combat and hasattr(combat, 'state'):
+            counters['combat_phase'] = combat.state
+            battle_anim = getattr(combat, 'current_battle_anim', None)
+            if battle_anim:
+                counters['combat_pose'] = battle_anim.current_pose
+                counters['combat_frame'] = battle_anim.frame_count
+                counters['combat_effects'] = (
+                    len(battle_anim.child_effects) +
+                    len(battle_anim.under_child_effects))
+    return counters
 
 def run(game):
     from app.engine.sound import get_sound_thread
@@ -218,27 +340,31 @@ def run(game):
     _soft_reset_start_time: int = None  # UTC time.time()
     SOFT_RESET_TIME = 3  # seconds
     runtime_debugger = None
-    try:
-        from app.engine import runtime_debugger_service
-        runtime_debugger = runtime_debugger_service
-        # Every runtime starts without a debugger window. The player must
-        # explicitly open it from the Debug command or by pressing F11.
-        runtime_debugger_service.stop(close_window=True)
-    except Exception:
-        logging.exception('Could not reset runtime debugger.')
+    if cf.SETTINGS['debug']:
+        try:
+            from app.engine.runtime_debugger_controller import get_controller
+            get_controller().reset_runtime_state()
+            from app.engine.android_runtime import is_android_runtime
+            if not is_android_runtime():
+                from app.engine import runtime_debugger_service
+                runtime_debugger = runtime_debugger_service
+                # Every desktop debug runtime starts without a debugger window.
+                runtime_debugger_service.stop(close_window=True)
+        except Exception:
+            logging.exception('Could not reset runtime debugger.')
     while True:
         start = time.perf_counter_ns()
+        RUNTIME_PROFILER.begin_frame()
 
-        engine.update_time()
+        with RUNTIME_PROFILER.section('time_input'):
+            with RUNTIME_PROFILER.section('time_update'):
+                engine.update_time()
+            raw_events, event = poll_events(inp)
         fps_records.append(engine.get_delta())
         # print(engine.get_delta())
 
-        raw_events = engine.get_events()
-
         if raw_events == engine.QUIT:
             break
-
-        event = inp.process_input(raw_events)
         check_runtime_debugger(runtime_debugger, raw_events)
 
         if check_main_menu_reset(raw_events):
@@ -261,6 +387,9 @@ def run(game):
             _soft_reset_start_time = None
 
         # game loop. catch and log any errors in this loop.
+        num_game_updates = 1
+        updates_run = 1
+        game_step_ms = FRAMERATE
         if _error_mode:
             surf = engine.write_system_msg(surf, _error_msg)
             if inp.is_pressed('SELECT') or inp.is_pressed('BACK'):
@@ -275,9 +404,15 @@ def run(game):
                     except Exception:
                         logging.exception('Runtime debugger update failed.')
                 num_game_updates = get_fast_forward_steps(inp)
-                game_step_ms = engine.get_delta() or FRAMERATE
-                surf, _ = update_game_state_for_frame(
-                    game, event, surf, num_game_updates, game_step_ms)
+                # Use the host-frame delta so normal 30-60 FPS rendering still
+                # reaches the requested gameplay speed. Bound only the extra
+                # substeps so a single loading hitch cannot be multiplied into
+                # a giant virtual-time jump before the next present.
+                game_step_ms = get_fast_forward_step_ms(engine.get_delta())
+                with RUNTIME_PROFILER.section('state_update_draw'):
+                    surf, updates_run = update_game_state_for_frame(
+                        game, event, surf, num_game_updates, game_step_ms,
+                        input_manager=inp)
                 # print("States:\t\t\t", game.state.state)
 
                 update_fps_title(fps_records, bool(cf.SETTINGS['display_fps']))
@@ -294,13 +429,15 @@ def run(game):
                         runtime_debugger.stop(close_window=True)
                     raise e
 
-        get_sound_thread().update(raw_events)
+        with RUNTIME_PROFILER.section('sound'):
+            get_sound_thread().update(raw_events)
 
-        engine.push_display(surf, engine.get_screensize(), engine.DISPLAYSURF)
+        with RUNTIME_PROFILER.section('present_compose'):
+            engine.push_display(surf, engine.get_screensize(), engine.DISPLAYSURF)
+        with RUNTIME_PROFILER.section('present_swap'):
+            engine.update_display()
 
         save_screenshot(raw_events, surf)
-
-        engine.update_display()
 
         end = time.perf_counter_ns()
         ms_elapsed = (end - start) / 1e6
@@ -310,7 +447,11 @@ def run(game):
             else:
                 print(f"Engine took: {ms_elapsed}", flush=True)
 
-        game.playtime += clock.tick()
+        with RUNTIME_PROFILER.section('frame_wait'):
+            game.playtime += clock.tick()
+        RUNTIME_PROFILER.finish_frame(
+            _performance_counters(game, num_game_updates, updates_run,
+                                  game_step_ms))
 
     if runtime_debugger:
         runtime_debugger.stop(close_window=True)
@@ -331,23 +472,27 @@ def run_in_isolation(obj):
 
     surf = engine.create_surface((WINWIDTH, WINHEIGHT))
     clock = engine.Clock()
+    inp = get_input_manager()
     while True:
         engine.update_time()
 
-        raw_events = engine.get_events()
+        raw_events, event = poll_events(inp)
         if raw_events == engine.QUIT:
             break
-        event = get_input_manager().process_input(raw_events)
 
-        num_game_updates = get_fast_forward_steps(get_input_manager())
-        game_step_ms = engine.get_delta() or FRAMERATE
+        num_game_updates = get_fast_forward_steps(inp)
+        game_step_ms = get_fast_forward_step_ms(engine.get_delta())
+        deferred_render = num_game_updates > 1
         for update_idx in range(num_game_updates):
             if update_idx:
                 engine.advance_time(game_step_ms)
             update_event = event if update_idx == 0 else []
             obj.take_input(update_event)
+            if update_idx == 0:
+                inp.consume_transient_input()
             obj.update()
-            surf = obj.draw(surf)
+            if not deferred_render or update_idx == num_game_updates - 1:
+                surf = obj.draw(surf)
 
         get_sound_thread().update(raw_events)
 

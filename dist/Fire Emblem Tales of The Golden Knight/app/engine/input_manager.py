@@ -23,6 +23,8 @@ class InputManager():
 
         self.key_up_events = []
         self.key_down_events = []
+        self.input_events = []
+        self.transient_input_consumed = False
         self.change_keymap_mode = False
         self.current_mouse_position = None
 
@@ -102,9 +104,33 @@ class InputManager():
         return self.keys_pressed[button] or self.joys_pressed[button]
 
     def just_pressed(self, button):
-        if not self.is_button_allowed(button):
+        if self.transient_input_consumed or not self.is_button_allowed(button):
             return False
         return button in self.key_down_events
+
+    def consume_transient_input(self):
+        """Hide this host frame's edges, mouse events, and raw key events.
+
+        Fast-forward simulates several game updates from one OS input poll.
+        Held button state must remain available to the simulation, but a
+        key-down/click/text event must only be handled by the first update.
+        ``process_input`` reopens the transient snapshot on the next host
+        frame.
+        """
+        if self.transient_input_consumed:
+            return
+        self.transient_input_consumed = True
+        # ``raw_events`` in the driver still references the original list for
+        # sound and screenshots.  Rebinding instead of clearing prevents code
+        # that reads ``engine.events`` directly from replaying the same event
+        # in a fast-forward substep.
+        engine.events = []
+
+    def get_input_events(self):
+        """Return raw input events while this host frame's input is active."""
+        if self.transient_input_consumed:
+            return []
+        return self.input_events
     
     def directional_input_pressed(self):
         directional_inputs = ('UP', 'DOWN', 'LEFT', 'RIGHT')
@@ -127,7 +153,7 @@ class InputManager():
         return mx, my
 
     def get_mouse_position(self) -> tuple[int, int] | None:
-        if self.is_mouse_disabled():
+        if self.transient_input_consumed or self.is_mouse_disabled():
             return None
         if self.current_mouse_position:
             return self._raw_to_game_coords(self.current_mouse_position)
@@ -137,7 +163,7 @@ class InputManager():
         """
         Works whether or not mouse has been moved recently.
         """
-        if not cf.SETTINGS['mouse'] or self.is_mouse_disabled():
+        if self.transient_input_consumed or not cf.SETTINGS['mouse'] or self.is_mouse_disabled():
             return None
         mouse_pos = engine.get_mouse_pos()
         if not mouse_pos or not engine.get_mouse_focus():
@@ -148,6 +174,8 @@ class InputManager():
         """
         Return mouse coordinates mapped to the game surface.
         """
+        if self.transient_input_consumed:
+            return None
         mouse_pos = engine.get_mouse_pos()
         if not mouse_pos or not engine.get_mouse_focus():
             return None
@@ -196,6 +224,8 @@ class InputManager():
         self.axis_state = {k: False for k in range(6)}
 
     def process_input(self, events):
+        self.transient_input_consumed = False
+        self.input_events = events
         self.key_up_events.clear()
         self.key_down_events.clear()
 

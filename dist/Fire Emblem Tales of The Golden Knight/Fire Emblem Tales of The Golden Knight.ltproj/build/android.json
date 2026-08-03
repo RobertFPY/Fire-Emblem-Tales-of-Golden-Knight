@@ -1,0 +1,14 @@
+{
+  "app_name": "Fire Emblem Tales of Golden Knight",
+  "arch": "arm64-v8a",
+  "distro": "Ubuntu-24.04",
+  "icon": null,
+  "mode": "release",
+  "output_directory": "E:\\FE\\lt-maker\\Fire Emblem Tales of The Golden Knight_android_build",
+  "package_id": "org.lextalionis.fire_emblem_tales_of_the_golden_knight",
+  "phase": 5,
+  "runtime_debugger": true,
+  "schema_version": 1,
+  "version_code": 1026410,
+  "version_name": "0.5.19"
+}

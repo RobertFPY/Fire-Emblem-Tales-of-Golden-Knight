@@ -56,7 +56,6 @@ def stretch_skill_bg(sprite, desired_width):
     return surf
 
 class HelpDialog():
-    help_logo = SPRITES.get('help_logo')
     font: NID = 'convo'
 
     def __init__(self, desc: str = '', name: str = ''):
@@ -64,6 +63,7 @@ class HelpDialog():
         self.last_time = self.start_time = 0
         self.transition_in = False
         self.transition_out = 0
+        self._invalidate_render_cache()
 
         desc = text_funcs.translate(desc)
         num_lines, self.greatest_line_len = self.measure_dialog(desc)
@@ -77,8 +77,14 @@ class HelpDialog():
         self.help_surf = base_surf.create_base_surf(self.dlg.width, height, 'help_bg_base')
         self.h_surf = engine.create_surface((self.dlg.width, height + 3), transparent=True)
 
+    def _invalidate_render_cache(self) -> None:
+        self._cached_help_surf: Optional[engine.Surface] = None
+        self._cached_final_surf: Optional[engine.Surface] = None
+        self._cached_help_logo: Optional[engine.Surface] = None
+
     def create_dialog(self, desc):
         from app.engine import dialog
+        self._invalidate_render_cache()
         desc = desc.replace('\n', '{br}')
         self.dlg = \
             dialog.Dialog.from_style(game.speak_styles.get('__default_help'), desc,
@@ -172,11 +178,34 @@ class HelpDialog():
             pos = (0, pos[1])
         return pos
 
+    def _can_cache_help_surf(self) -> bool:
+        """Return whether this dialog's rendered pixels are currently static."""
+        if self.transition_in or self.transition_out:
+            return False
+        if not self.dlg:
+            return True
+        return bool(
+            self.dlg.is_done_or_wait()
+            and not self.dlg.y_offset
+            and not self.dlg.draw_cursor_flag
+            and self.dlg.tagged_text.get_cycle_period() == 1
+        )
+
     def final_draw(self, surf, pos, time, help_surf):
-        # Draw help logo
-        h_surf = engine.copy_surface(self.h_surf)
-        h_surf.blit(help_surf, (0, 3))
-        h_surf.blit(self.help_logo, (9, 0))
+        # Custom components can import this module before driver.start() has
+        # decoded SPRITES. Resolve the surface when it is used instead of
+        # permanently caching None during that early import.
+        help_logo = SPRITES.get('help_logo')
+        h_surf = getattr(self, '_cached_final_surf', None)
+        cached_help_logo = getattr(self, '_cached_help_logo', None)
+        if h_surf is None or cached_help_logo is not help_logo:
+            h_surf = engine.copy_surface(self.h_surf)
+            h_surf.blit(help_surf, (0, 3))
+            h_surf.blit(help_logo, (9, 0))
+            if (getattr(self, '_cached_help_surf', None) is help_surf
+                    and self._can_cache_help_surf()):
+                self._cached_final_surf = h_surf
+                self._cached_help_logo = help_logo
 
         if self.transition_in:
             h_surf = self.handle_transition_in(time, h_surf)
@@ -186,21 +215,40 @@ class HelpDialog():
         surf.blit(h_surf, pos)
         return surf
 
-    def draw(self, surf, pos, right=False):
+    def _restart_after_inactive(self, desc):
+        """Restart the typewriter when this help box returns after a pause."""
+        self.start_time = engine.get_time() - 16
+        self.transition_in = True
+        self.transition_out = 0
+        replacement = self.create_dialog(desc)
+        # Most subclasses assign self.dlg inside create_dialog(). Item help
+        # returns a new dialog instead, so retain it explicitly there.
+        if replacement is not None:
+            self.dlg = replacement
+
+    def _update_visibility(self, restart_desc):
         time = engine.get_time()
-        if time > self.last_time + 1000:  # If it's been at least a second since last update
-            self.start_time = time - 16
-            self.transition_in = True
-            self.transition_out = 0
-            self.create_dialog(self.dlg.plain_text)
+        if time > self.last_time + 1000:
+            self._restart_after_inactive(restart_desc)
         self.last_time = time
 
-        help_surf = engine.copy_surface(self.help_surf)
-        if self.name:
-            render_text(help_surf, [self.font], [self.name], [game.speak_styles.get('__default_help').font_color], (8, 8))
+    def update(self):
+        """Advance typewriter text in the simulation step, not in draw()."""
+        self._update_visibility(self.dlg.plain_text)
+        if self.dlg:
+            self.dlg.update()
 
-        self.dlg.update()
-        self.dlg.draw(help_surf)
+    def draw(self, surf, pos, right=False):
+        time = engine.get_time()
+
+        help_surf = self._cached_help_surf
+        if help_surf is None:
+            help_surf = engine.copy_surface(self.help_surf)
+            if self.name:
+                render_text(help_surf, [self.font], [self.name], [game.speak_styles.get('__default_help').font_color], (8, 8))
+            self.dlg.draw(help_surf)
+            if self._can_cache_help_surf():
+                self._cached_help_surf = help_surf
         surf = self.final_draw(surf, self.top_left(pos, right), time, help_surf)
         return surf
 
@@ -226,6 +274,10 @@ class StatDialog(HelpDialog):
 
     def create_dialog(self, desc):
         from app.engine import dialog
+        # The rendered panel is only reusable after this dialog finishes its
+        # typewriter animation. Recreating the dialog must always invalidate
+        # the old pixels.
+        self._invalidate_render_cache()
         desc = desc.replace('\n', '{br}')
 
         bonuses = sorted(self.bonuses.items(), key=lambda x: x[0] != 'Base Value')
@@ -252,21 +304,22 @@ class StatDialog(HelpDialog):
 
     def draw(self, surf, pos, right=False):
         time = engine.get_time()
-        if time > self.last_time + 1000:  # If it's been at least a second since last update
-            self.start_time = time - 16
-            self.transition_in = True
-            self.transition_out = 0
-            self.create_dialog(self.plain_desc)
-        self.last_time = time
 
-        help_surf = engine.copy_surface(self.help_surf)
-
-        if self.dlg:
-            self.dlg.update()
-            self.dlg.draw(help_surf)
+        help_surf = self._cached_help_surf
+        if help_surf is None:
+            help_surf = engine.copy_surface(self.help_surf)
+            if self.dlg:
+                self.dlg.draw(help_surf)
+            if self._can_cache_help_surf():
+                self._cached_help_surf = help_surf
 
         surf = self.final_draw(surf, self.top_left(pos, right), time, help_surf)
         return surf
+
+    def update(self):
+        self._update_visibility(self.plain_desc)
+        if self.dlg:
+            self.dlg.update()
 
 ITEM_HELP_WIDTH = 160
 
@@ -277,6 +330,7 @@ class ItemHelpDialog(HelpDialog):
         self.last_time = self.start_time = 0
         self.transition_in = False
         self.transition_out = 0
+        self._invalidate_render_cache()
             
         self.item = item
         self.unit = self._resolve_unit(self.item, unit_override)
@@ -404,6 +458,7 @@ class ItemHelpDialog(HelpDialog):
         return None
             
     def create_dialog(self, desc: str):
+        self._invalidate_render_cache()
         if desc:
             from app.engine import dialog
             desc = desc.replace('\n', '{br}')
@@ -432,46 +487,47 @@ class ItemHelpDialog(HelpDialog):
 
     def draw(self, surf, pos, right=False):
         time = engine.get_time()
-        if time > self.last_time + 1000:  # If it's been at least a second since last update
-            self.start_time = time - 16
-            self.transition_in = True
-            self.transition_out = 0
+
+        help_surf = self._cached_help_surf
+        if help_surf is None:
+            help_surf = engine.copy_surface(self.help_surf)
+            weapon_type = item_system.weapon_type(self.unit, self.item)
+            if weapon_type:
+                icons.draw_weapon(help_surf, weapon_type, (8, 8 + self.v_offset))
+            # Weapon rank uses val_colors[0] (always blue)
+            render_text(help_surf, [self.text_font], [str(self.vals[0])], [self.val_colors[0]], (50, 8 + self.v_offset), HAlignment.RIGHT)
+
+            if self.name_override is not None:
+                render_text(help_surf, ['text'], [self.name_override], ['blue'], (8, 6))
+
+            name_positions = [(56, 8), (106, 8), (8, 24), (56, 24), (106, 24)]
+            name_positions.reverse()
+            val_positions = [(100, 8), (144, 8), (50, 24), (100, 24), (144, 24)]
+            val_positions.reverse()
+            names = ['Rng', 'Wt', 'Mt', 'Hit', 'Crit']
+
+            # Use val_colors[1:] for stats after weapon_rank (rng, weight, might, hit, crit)
+            for idx, (v, n) in enumerate(zip(self.vals[1:], names)):
+                if v is not None:
+                    name_pos = name_positions.pop()
+                    render_text(help_surf, [self.text_font], [n], ['yellow'], (name_pos[0], name_pos[1] + self.v_offset))
+                    val_pos = val_positions.pop()
+                    # idx+1 because val_colors[0] is weapon_rank, so val_colors[1] is for first stat (rng)
+                    color = self.val_colors[idx + 1] if idx + 1 < len(self.val_colors) else 'blue'
+                    render_text(help_surf, [self.text_font], [str(v)], [color], (val_pos[0], val_pos[1] + self.v_offset), HAlignment.RIGHT)
+
             if self.dlg:
-                self.create_dialog(self.dlg.plain_text)
-        self.last_time = time
-
-        help_surf = engine.copy_surface(self.help_surf)
-        weapon_type = item_system.weapon_type(self.unit, self.item)
-        if weapon_type:
-            icons.draw_weapon(help_surf, weapon_type, (8, 8 + self.v_offset))
-        # Weapon rank uses val_colors[0] (always blue)
-        render_text(help_surf, [self.text_font], [str(self.vals[0])], [self.val_colors[0]], (50, 8 + self.v_offset), HAlignment.RIGHT)
-
-        if self.name_override is not None:
-            render_text(help_surf, ['text'], [self.name_override], ['blue'], (8, 6))
-            
-        name_positions = [(56, 8), (106, 8), (8, 24), (56, 24), (106, 24)]
-        name_positions.reverse()
-        val_positions = [(100, 8), (144, 8), (50, 24), (100, 24), (144, 24)]
-        val_positions.reverse()
-        names = ['Rng', 'Wt', 'Mt', 'Hit', 'Crit']
-
-        # Use val_colors[1:] for stats after weapon_rank (rng, weight, might, hit, crit)
-        for idx, (v, n) in enumerate(zip(self.vals[1:], names)):
-            if v is not None:
-                name_pos = name_positions.pop()
-                render_text(help_surf, [self.text_font], [n], ['yellow'], (name_pos[0], name_pos[1] + self.v_offset))
-                val_pos = val_positions.pop()
-                # idx+1 because val_colors[0] is weapon_rank, so val_colors[1] is for first stat (rng)
-                color = self.val_colors[idx + 1] if idx + 1 < len(self.val_colors) else 'blue'
-                render_text(help_surf, [self.text_font], [str(v)], [color], (val_pos[0], val_pos[1] + self.v_offset), HAlignment.RIGHT)
-
-        if self.dlg:
-            self.dlg.update()
-            self.dlg.draw(help_surf)
+                self.dlg.draw(help_surf)
+            if self._can_cache_help_surf():
+                self._cached_help_surf = help_surf
 
         surf = self.final_draw(surf, self.top_left(pos, right), time, help_surf)
         return surf
+
+    def update(self):
+        if self.dlg:
+            self._update_visibility(self.dlg.plain_text)
+            self.dlg.update()
 
 class SkillHelpDialog(HelpDialog):
     MAX_BODY_LINES = 5
@@ -658,27 +714,41 @@ class SkillHelpDialog(HelpDialog):
     def draw(self, surf, pos, right=False):
         """Draw only this page's wrapped lines while retaining their styling."""
         time = engine.get_time()
-        if time > self.last_time + 1000:
-            self.start_time = time - 16
-            self.transition_in = True
-            self.transition_out = 0
-        self.last_time = time
 
-        help_surf = engine.copy_surface(self.help_surf)
-        if self.name:
-            render_text(
-                help_surf, [self.font], [self.name],
-                [game.speak_styles.get('__default_help').font_color], (8, 8))
+        help_surf = self._cached_help_surf
+        if help_surf is None:
+            help_surf = engine.copy_surface(self.help_surf)
+            if self.name:
+                render_text(
+                    help_surf, [self.font], [self.name],
+                    [game.speak_styles.get('__default_help').font_color], (8, 8))
 
-        self.dlg.tagged_text.update_effects()
-        line_height = font_height(self.font)
-        body_y = 24 if self.name else 8
-        for idx, text_index in enumerate(self.page_text_indices):
-            tagged_line = self.dlg.tagged_text[text_index.start:text_index.stop]
-            tagged_line.draw(help_surf, (8, body_y + idx * line_height))
+            self.dlg.tagged_text.update_effects()
+            line_height = font_height(self.font)
+            body_y = 24 if self.name else 8
+            for idx, text_index in enumerate(self.page_text_indices):
+                tagged_line = self.dlg.tagged_text[text_index.start:text_index.stop]
+                tagged_line.draw(help_surf, (8, body_y + idx * line_height))
+            if self._can_cache_help_surf():
+                self._cached_help_surf = help_surf
 
         return self.final_draw(
             surf, self.top_left(pos, right), time, help_surf)
+
+    def update(self):
+        # This specialized panel intentionally warps the description at
+        # construction time. Its text effects remain present-timed in draw().
+        self._update_visibility(self.evaluated_desc)
+
+    def _can_cache_help_surf(self) -> bool:
+        # Skill pages draw their already-warped line slices directly rather
+        # than using Dialog.draw(), so only text effects and outer transitions
+        # can make the panel change.
+        return bool(
+            not self.transition_in
+            and not self.transition_out
+            and self.dlg.tagged_text.get_cycle_period() == 1
+        )
 
     def _get_charge_str(self, skill: SkillObject) -> str:
         if skill.data.get('total_charge'): # this is so programmer-coded

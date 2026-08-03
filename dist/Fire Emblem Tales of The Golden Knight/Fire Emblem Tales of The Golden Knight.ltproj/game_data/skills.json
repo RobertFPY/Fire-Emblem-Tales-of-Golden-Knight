@@ -18812,6 +18812,26 @@
         ]
     },
     {
+        "nid": "Vantage_T1_Hide",
+        "name": "Vantage",
+        "desc": "If User's HP is below 25% and Foe initiates combat, User can counterattack before Foe's first strike.",
+        "icon_nid": "CustomSkill",
+        "icon_index": [
+            0,
+            1
+        ],
+        "components": [
+            [
+                "vantage",
+                null
+            ],
+            [
+                "combat_condition",
+                "unit.get_hp() < unit.get_max_hp()* 0.25 and mode == 'defense'"
+            ]
+        ]
+    },
+    {
         "nid": "Poison_Strike_T1",
         "name": "Poison Strike",
         "desc": "If User initiates combat and survives, deals 4 damage to Foe after combat.",
@@ -20510,114 +20530,6 @@
         ]
     },
     {
-        "nid": "Wary_Fighter_T1",
-        "name": "Wary Fighter",
-        "desc": "If unit's HP >= 90%, unit and foe cannot make a follow-up attack.",
-        "icon_nid": "All_Skills",
-        "icon_index": [
-            4,
-            32
-        ],
-        "components": [
-            [
-                "class_skill",
-                null
-            ],
-            [
-                "slotb_skill",
-                null
-            ],
-            [
-                "combat_condition",
-                "unit.get_hp() > unit.get_max_hp() * 0.9"
-            ],
-            [
-                "priority",
-                0
-            ],
-            [
-                "cannot_double",
-                null
-            ],
-            [
-                "Target_cannot_double",
-                null
-            ]
-        ]
-    },
-    {
-        "nid": "Wary_Fighter_T2",
-        "name": "Wary Fighter",
-        "desc": "If unit's HP >= 70%, unit and foe cannot make a follow-up attack.",
-        "icon_nid": "All_Skills",
-        "icon_index": [
-            4,
-            32
-        ],
-        "components": [
-            [
-                "class_skill",
-                null
-            ],
-            [
-                "slotb_skill",
-                null
-            ],
-            [
-                "combat_condition",
-                "unit.get_hp() > unit.get_max_hp() * 0.7"
-            ],
-            [
-                "priority",
-                1
-            ],
-            [
-                "cannot_double",
-                null
-            ],
-            [
-                "Target_cannot_double",
-                null
-            ]
-        ]
-    },
-    {
-        "nid": "Wary_Fighter_T3",
-        "name": "Wary Fighter",
-        "desc": "If unit's HP >= 50%, unit and foe cannot make a follow-up attack.",
-        "icon_nid": "All_Skills",
-        "icon_index": [
-            4,
-            32
-        ],
-        "components": [
-            [
-                "class_skill",
-                null
-            ],
-            [
-                "slotb_skill",
-                null
-            ],
-            [
-                "combat_condition",
-                "unit.get_hp() > unit.get_max_hp() * 0.5"
-            ],
-            [
-                "priority",
-                2
-            ],
-            [
-                "cannot_double",
-                null
-            ],
-            [
-                "Target_cannot_double",
-                null
-            ]
-        ]
-    },
-    {
         "nid": "Obstruct_T1",
         "name": "Obstruct",
         "desc": "",
@@ -20870,6 +20782,114 @@
         ]
     },
     {
+        "nid": "Wary_Fighter_T1",
+        "name": "Wary Fighter",
+        "desc": "If unit's HP >= 90%, unit and foe cannot make a follow-up attack.",
+        "icon_nid": "All_Skills",
+        "icon_index": [
+            4,
+            32
+        ],
+        "components": [
+            [
+                "class_skill",
+                null
+            ],
+            [
+                "slotb_skill",
+                null
+            ],
+            [
+                "combat_condition",
+                "unit.get_hp() > unit.get_max_hp() * 0.9"
+            ],
+            [
+                "priority",
+                0
+            ],
+            [
+                "cannot_double",
+                null
+            ],
+            [
+                "Target_cannot_double",
+                null
+            ]
+        ]
+    },
+    {
+        "nid": "Wary_Fighter_T2",
+        "name": "Wary Fighter",
+        "desc": "If unit's HP >= 70%, unit and foe cannot make a follow-up attack.",
+        "icon_nid": "All_Skills",
+        "icon_index": [
+            4,
+            32
+        ],
+        "components": [
+            [
+                "class_skill",
+                null
+            ],
+            [
+                "slotb_skill",
+                null
+            ],
+            [
+                "combat_condition",
+                "unit.get_hp() > unit.get_max_hp() * 0.7"
+            ],
+            [
+                "priority",
+                1
+            ],
+            [
+                "cannot_double",
+                null
+            ],
+            [
+                "Target_cannot_double",
+                null
+            ]
+        ]
+    },
+    {
+        "nid": "Wary_Fighter_T3",
+        "name": "Wary Fighter",
+        "desc": "If unit's HP >= 50%, unit and foe cannot make a follow-up attack.",
+        "icon_nid": "All_Skills",
+        "icon_index": [
+            4,
+            32
+        ],
+        "components": [
+            [
+                "class_skill",
+                null
+            ],
+            [
+                "slotb_skill",
+                null
+            ],
+            [
+                "combat_condition",
+                "unit.get_hp() > unit.get_max_hp() * 0.5"
+            ],
+            [
+                "priority",
+                2
+            ],
+            [
+                "cannot_double",
+                null
+            ],
+            [
+                "Target_cannot_double",
+                null
+            ]
+        ]
+    },
+    {
         "nid": "Breath_of_Life_T1",
         "name": "Breath of Life 1",
         "desc": "If User initiates combat, restores 5 HP to adjacent allies after combat.",
@@ -21062,6 +21082,34 @@
             [
                 "do_nothing",
                 1
+            ]
+        ]
+    },
+    {
+        "nid": "Savage_Blow_T3",
+        "name": "Savage Blow",
+        "desc": "Unit\u2019s attack deals extra 7 damages to the enemy after battle. Enemy\u2019s HP can\u2019t be reduced to 0 by this skill",
+        "icon_nid": "All_Skills",
+        "icon_index": [
+            6,
+            23
+        ],
+        "components": [
+            [
+                "class_skill",
+                null
+            ],
+            [
+                "slotc_skill",
+                null
+            ],
+            [
+                "better_post_combat_damage",
+                7
+            ],
+            [
+                "priority",
+                2
             ]
         ]
     },
@@ -23642,6 +23690,242 @@
         ]
     },
     {
+        "nid": "Threaten_Speed_T1",
+        "name": "Threaten Speed",
+        "desc": "Inflicts Spd-3 on foes within 2 spaces through their next actions at the start of each turn.",
+        "icon_nid": "CustomSkill",
+        "icon_index": [
+            7,
+            2
+        ],
+        "components": [
+            [
+                "class_skill",
+                null
+            ],
+            [
+                "slotc_skill",
+                null
+            ],
+            [
+                "priority",
+                0
+            ],
+            [
+                "upkeep_aoe_skill_gain",
+                {
+                    "skill": "Threaten_Speed_T1_Effect",
+                    "range": 2,
+                    "affect_self": false,
+                    "target": "enemy"
+                }
+            ]
+        ]
+    },
+    {
+        "nid": "Threaten_Speed_T1_Effect",
+        "name": "Threaten Speed 1",
+        "desc": "Spd-3.",
+        "icon_nid": "CustomSkill",
+        "icon_index": [
+            7,
+            2
+        ],
+        "components": [
+            [
+                "hidden",
+                null
+            ],
+            [
+                "stat_change",
+                [
+                    [
+                        "SPD",
+                        -3
+                    ]
+                ]
+            ]
+        ]
+    },
+    {
+        "nid": "Threaten_Def_T1",
+        "name": "Threaten Def",
+        "desc": "Inflicts Def-3 on foes within 2 spaces through their next actions at the start of each turn.",
+        "icon_nid": "All_Skills",
+        "icon_index": [
+            14,
+            6
+        ],
+        "components": [
+            [
+                "class_skill",
+                null
+            ],
+            [
+                "upkeep_aoe_skill_gain",
+                {
+                    "skill": "Threaten_Def_T1_Effect",
+                    "range": 2,
+                    "affect_self": false,
+                    "target": "enemy"
+                }
+            ],
+            [
+                "slotc_skill",
+                null
+            ],
+            [
+                "priority",
+                0
+            ]
+        ]
+    },
+    {
+        "nid": "Threaten_Def_T1_Effect",
+        "name": "Threaten Def 1",
+        "desc": "Def-3.",
+        "icon_nid": "All_Skills",
+        "icon_index": [
+            14,
+            6
+        ],
+        "components": [
+            [
+                "hidden",
+                null
+            ],
+            [
+                "stat_change",
+                [
+                    [
+                        "DEF",
+                        -3
+                    ]
+                ]
+            ]
+        ]
+    },
+    {
+        "nid": "Threaten_Def_T2",
+        "name": "Threaten Def",
+        "desc": "Inflicts Def-4 on foes within 2 spaces through their next actions at the start of each turn.",
+        "icon_nid": "All_Skills",
+        "icon_index": [
+            14,
+            6
+        ],
+        "components": [
+            [
+                "class_skill",
+                null
+            ],
+            [
+                "upkeep_aoe_skill_gain",
+                {
+                    "skill": "Threaten_Def_T2_Effect",
+                    "range": 2,
+                    "affect_self": false,
+                    "target": "enemy"
+                }
+            ],
+            [
+                "slotc_skill",
+                null
+            ],
+            [
+                "priority",
+                0
+            ]
+        ]
+    },
+    {
+        "nid": "Threaten_Def_T2_Effect",
+        "name": "Threaten Def 2",
+        "desc": "Def-3.",
+        "icon_nid": "All_Skills",
+        "icon_index": [
+            14,
+            6
+        ],
+        "components": [
+            [
+                "hidden",
+                null
+            ],
+            [
+                "stat_change",
+                [
+                    [
+                        "DEF",
+                        -4
+                    ]
+                ]
+            ]
+        ]
+    },
+    {
+        "nid": "Threaten_Attack_T1",
+        "name": "Threaten Attack",
+        "desc": "Inflicts Atk-3 on foes within 2 spaces through their next actions at the start of each turn.",
+        "icon_nid": "All_Skills",
+        "icon_index": [
+            15,
+            1
+        ],
+        "components": [
+            [
+                "class_skill",
+                null
+            ],
+            [
+                "upkeep_aoe_skill_gain",
+                {
+                    "skill": "Threaten_Attack_T1_Effect",
+                    "range": 2,
+                    "affect_self": false,
+                    "target": "enemy"
+                }
+            ],
+            [
+                "slotc_skill",
+                null
+            ],
+            [
+                "priority",
+                0
+            ]
+        ]
+    },
+    {
+        "nid": "Threaten_Attack_T1_Effect",
+        "name": "Threaten Attack 1",
+        "desc": "Atk-3.",
+        "icon_nid": "All_Skills",
+        "icon_index": [
+            15,
+            1
+        ],
+        "components": [
+            [
+                "hidden",
+                null
+            ],
+            [
+                "stat_change",
+                [
+                    [
+                        "STR",
+                        -3
+                    ],
+                    [
+                        "MAG",
+                        -3
+                    ]
+                ]
+            ]
+        ]
+    },
+    {
         "nid": "Sword_Exp_T1",
         "name": "Sword Exp 1",
         "desc": "User gains +50% experience.",
@@ -25318,6 +25602,318 @@
             [
                 "do_nothing",
                 1
+            ]
+        ]
+    },
+    {
+        "nid": "Panic_Ploy_T1",
+        "name": "Panic Ploy",
+        "desc": "If user's HP > (foe's HP -5), convert foe's bonus into penalty for the entire combat.",
+        "icon_nid": "CustomSkill",
+        "icon_index": [
+            4,
+            2
+        ],
+        "components": [
+            [
+                "class_skill",
+                null
+            ],
+            [
+                "slotc_skill",
+                null
+            ],
+            [
+                "priority",
+                0
+            ],
+            [
+                "combat_condition",
+                "(unit.get_hp() > (target.get_hp()) - 5)"
+            ],
+            [
+                "event_before_combat",
+                "Global PanicPloySkill"
+            ],
+            [
+                "event_after_combat",
+                "Global PanicPloySkill2"
+            ],
+            [
+                "self_nihil",
+                [
+                    "Atk_Spd_Bond_T4",
+                    "Atk_Def_Bond_T4",
+                    "Atk_Res_Bond_T4",
+                    "Def_Res_Bond_T4",
+                    "Slick_Fighter_T1",
+                    "Slick_Fighter_T2",
+                    "Slick_Fighter_T3"
+                ]
+            ]
+        ]
+    },
+    {
+        "nid": "Panic_Ploy_T2",
+        "name": "Panic Ploy",
+        "desc": "If user's HP > (foe's HP -10), convert foe's bonus into penalty for the entire combat.",
+        "icon_nid": "CustomSkill",
+        "icon_index": [
+            4,
+            2
+        ],
+        "components": [
+            [
+                "class_skill",
+                null
+            ],
+            [
+                "slotc_skill",
+                null
+            ],
+            [
+                "priority",
+                1
+            ],
+            [
+                "combat_condition",
+                "(unit.get_hp() > (target.get_hp()) - 10)"
+            ],
+            [
+                "event_before_combat",
+                "Global PanicPloySkill"
+            ],
+            [
+                "event_after_combat",
+                "Global PanicPloySkill2"
+            ],
+            [
+                "self_nihil",
+                [
+                    "Atk_Spd_Bond_T4",
+                    "Atk_Def_Bond_T4",
+                    "Atk_Res_Bond_T4",
+                    "Def_Res_Bond_T4",
+                    "Slick_Fighter_T1",
+                    "Slick_Fighter_T2",
+                    "Slick_Fighter_T3"
+                ]
+            ]
+        ]
+    },
+    {
+        "nid": "Panic_Ploy_T3",
+        "name": "Panic Ploy",
+        "desc": "If user's HP > (foe's HP -15), convert foe's bonus into penalty for the entire combat.",
+        "icon_nid": "CustomSkill",
+        "icon_index": [
+            4,
+            2
+        ],
+        "components": [
+            [
+                "class_skill",
+                null
+            ],
+            [
+                "slotc_skill",
+                null
+            ],
+            [
+                "priority",
+                2
+            ],
+            [
+                "combat_condition",
+                "(unit.get_hp() > (target.get_hp()) - 15)"
+            ],
+            [
+                "event_before_combat",
+                "Global PanicPloySkill"
+            ],
+            [
+                "event_after_combat",
+                "Global PanicPloySkill2"
+            ],
+            [
+                "self_nihil",
+                [
+                    "Atk_Spd_Bond_T4",
+                    "Atk_Def_Bond_T4",
+                    "Atk_Res_Bond_T4",
+                    "Def_Res_Bond_T4",
+                    "Slick_Fighter_T1",
+                    "Slick_Fighter_T2",
+                    "Slick_Fighter_T3"
+                ]
+            ]
+        ]
+    },
+    {
+        "nid": "Stall_Ploy_T1",
+        "name": "Stall Ploy",
+        "desc": "If user's Spd > (foe's Spd -5), restrict foe's movement to 1 for 1 turn.",
+        "icon_nid": "CustomSkill",
+        "icon_index": [
+            5,
+            2
+        ],
+        "components": [
+            [
+                "class_skill",
+                null
+            ],
+            [
+                "slotc_skill",
+                null
+            ],
+            [
+                "priority",
+                0
+            ],
+            [
+                "combat_condition",
+                "(unit.get_stat('SPD') > (target.get_stat('SPD')) - 5)"
+            ],
+            [
+                "event_after_combat",
+                "Global StallPloySkill"
+            ],
+            [
+                "give_status_after_combat",
+                "Stall_Ploy_Effect"
+            ],
+            [
+                "self_nihil",
+                [
+                    "Atk_Spd_Bond_T4",
+                    "Atk_Def_Bond_T4",
+                    "Atk_Res_Bond_T4",
+                    "Def_Res_Bond_T4",
+                    "Slick_Fighter_T1",
+                    "Slick_Fighter_T2",
+                    "Slick_Fighter_T3"
+                ]
+            ]
+        ]
+    },
+    {
+        "nid": "Stall_Ploy_T2",
+        "name": "Stall Ploy",
+        "desc": "If user's Spd > (foe's Spd -10), restrict foe's movement to 1 for 1 turn.",
+        "icon_nid": "CustomSkill",
+        "icon_index": [
+            5,
+            2
+        ],
+        "components": [
+            [
+                "class_skill",
+                null
+            ],
+            [
+                "slotc_skill",
+                null
+            ],
+            [
+                "priority",
+                1
+            ],
+            [
+                "combat_condition",
+                "(unit.get_stat('SPD') > (target.get_stat('SPD')) - 10)"
+            ],
+            [
+                "event_after_combat",
+                "Global StallPloySkill"
+            ],
+            [
+                "give_status_after_combat",
+                "Stall_Ploy_Effect"
+            ],
+            [
+                "self_nihil",
+                [
+                    "Atk_Spd_Bond_T4",
+                    "Atk_Def_Bond_T4",
+                    "Atk_Res_Bond_T4",
+                    "Def_Res_Bond_T4",
+                    "Slick_Fighter_T1",
+                    "Slick_Fighter_T2",
+                    "Slick_Fighter_T3"
+                ]
+            ]
+        ]
+    },
+    {
+        "nid": "Stall_Ploy_T3",
+        "name": "Stall Ploy",
+        "desc": "If user's Spd > (foe's Spd -15), restrict foe's movement to 1 for 1 turn.",
+        "icon_nid": "CustomSkill",
+        "icon_index": [
+            5,
+            2
+        ],
+        "components": [
+            [
+                "class_skill",
+                null
+            ],
+            [
+                "slotc_skill",
+                null
+            ],
+            [
+                "priority",
+                2
+            ],
+            [
+                "combat_condition",
+                "(unit.get_stat('SPD') > (target.get_stat('SPD')) - 15)"
+            ],
+            [
+                "event_after_combat",
+                "Global StallPloySkill"
+            ],
+            [
+                "give_status_after_combat",
+                "Stall_Ploy_Effect"
+            ],
+            [
+                "self_nihil",
+                [
+                    "Atk_Spd_Bond_T4",
+                    "Atk_Def_Bond_T4",
+                    "Atk_Res_Bond_T4",
+                    "Def_Res_Bond_T4",
+                    "Slick_Fighter_T1",
+                    "Slick_Fighter_T2",
+                    "Slick_Fighter_T3"
+                ]
+            ]
+        ]
+    },
+    {
+        "nid": "Stall_Ploy_Effect",
+        "name": "Stall Ploy",
+        "desc": "Movement was restricted to 1 for 1 turn.",
+        "icon_nid": "CustomSkill",
+        "icon_index": [
+            5,
+            2
+        ],
+        "components": [
+            [
+                "lost_on_end_chapter",
+                null
+            ],
+            [
+                "event_on_remove",
+                "Global StallPloySkill2"
+            ],
+            [
+                "lost_on_endstep",
+                null
             ]
         ]
     },
@@ -29046,270 +29642,6 @@
         ]
     },
     {
-        "nid": "Threaten_Speed_T1",
-        "name": "Threaten Speed",
-        "desc": "Inflicts Spd-3 on foes within 2 spaces through their next actions at the start of each turn.",
-        "icon_nid": "CustomSkill",
-        "icon_index": [
-            7,
-            2
-        ],
-        "components": [
-            [
-                "class_skill",
-                null
-            ],
-            [
-                "slotc_skill",
-                null
-            ],
-            [
-                "priority",
-                0
-            ],
-            [
-                "upkeep_aoe_skill_gain",
-                {
-                    "skill": "Threaten_Speed_T1_Effect",
-                    "range": 2,
-                    "affect_self": false,
-                    "target": "enemy"
-                }
-            ]
-        ]
-    },
-    {
-        "nid": "Threaten_Speed_T1_Effect",
-        "name": "Threaten Speed 1",
-        "desc": "Spd-3.",
-        "icon_nid": "CustomSkill",
-        "icon_index": [
-            7,
-            2
-        ],
-        "components": [
-            [
-                "hidden",
-                null
-            ],
-            [
-                "stat_change",
-                [
-                    [
-                        "SPD",
-                        -3
-                    ]
-                ]
-            ]
-        ]
-    },
-    {
-        "nid": "Threaten_Def_T1",
-        "name": "Threaten Def",
-        "desc": "Inflicts Def-3 on foes within 2 spaces through their next actions at the start of each turn.",
-        "icon_nid": "All_Skills",
-        "icon_index": [
-            14,
-            6
-        ],
-        "components": [
-            [
-                "class_skill",
-                null
-            ],
-            [
-                "upkeep_aoe_skill_gain",
-                {
-                    "skill": "Threaten_Def_T1_Effect",
-                    "range": 2,
-                    "affect_self": false,
-                    "target": "enemy"
-                }
-            ],
-            [
-                "slotc_skill",
-                null
-            ],
-            [
-                "priority",
-                0
-            ]
-        ]
-    },
-    {
-        "nid": "Threaten_Def_T1_Effect",
-        "name": "Threaten Def 1",
-        "desc": "Def-3.",
-        "icon_nid": "All_Skills",
-        "icon_index": [
-            14,
-            6
-        ],
-        "components": [
-            [
-                "hidden",
-                null
-            ],
-            [
-                "stat_change",
-                [
-                    [
-                        "DEF",
-                        -3
-                    ]
-                ]
-            ]
-        ]
-    },
-    {
-        "nid": "Threaten_Def_T2",
-        "name": "Threaten Def",
-        "desc": "Inflicts Def-4 on foes within 2 spaces through their next actions at the start of each turn.",
-        "icon_nid": "All_Skills",
-        "icon_index": [
-            14,
-            6
-        ],
-        "components": [
-            [
-                "class_skill",
-                null
-            ],
-            [
-                "upkeep_aoe_skill_gain",
-                {
-                    "skill": "Threaten_Def_T2_Effect",
-                    "range": 2,
-                    "affect_self": false,
-                    "target": "enemy"
-                }
-            ],
-            [
-                "slotc_skill",
-                null
-            ],
-            [
-                "priority",
-                0
-            ]
-        ]
-    },
-    {
-        "nid": "Threaten_Def_T2_Effect",
-        "name": "Threaten Def 2",
-        "desc": "Def-3.",
-        "icon_nid": "All_Skills",
-        "icon_index": [
-            14,
-            6
-        ],
-        "components": [
-            [
-                "hidden",
-                null
-            ],
-            [
-                "stat_change",
-                [
-                    [
-                        "DEF",
-                        -4
-                    ]
-                ]
-            ]
-        ]
-    },
-    {
-        "nid": "Threaten_Attack_T1",
-        "name": "Threaten Attack",
-        "desc": "Inflicts Atk-3 on foes within 2 spaces through their next actions at the start of each turn.",
-        "icon_nid": "All_Skills",
-        "icon_index": [
-            15,
-            1
-        ],
-        "components": [
-            [
-                "class_skill",
-                null
-            ],
-            [
-                "upkeep_aoe_skill_gain",
-                {
-                    "skill": "Threaten_Attack_T1_Effect",
-                    "range": 2,
-                    "affect_self": false,
-                    "target": "enemy"
-                }
-            ],
-            [
-                "slotc_skill",
-                null
-            ],
-            [
-                "priority",
-                0
-            ]
-        ]
-    },
-    {
-        "nid": "Threaten_Attack_T1_Effect",
-        "name": "Threaten Attack 1",
-        "desc": "Atk-3.",
-        "icon_nid": "All_Skills",
-        "icon_index": [
-            15,
-            1
-        ],
-        "components": [
-            [
-                "hidden",
-                null
-            ],
-            [
-                "stat_change",
-                [
-                    [
-                        "STR",
-                        -3
-                    ],
-                    [
-                        "MAG",
-                        -3
-                    ]
-                ]
-            ]
-        ]
-    },
-    {
-        "nid": "Savage_Blow_T3",
-        "name": "Savage Blow",
-        "desc": "Unit\u2019s attack deals extra 7 damages to the enemy after battle. Enemy\u2019s HP can\u2019t be reduced to 0 by this skill",
-        "icon_nid": "All_Skills",
-        "icon_index": [
-            6,
-            23
-        ],
-        "components": [
-            [
-                "class_skill",
-                null
-            ],
-            [
-                "slotc_skill",
-                null
-            ],
-            [
-                "better_post_combat_damage",
-                7
-            ],
-            [
-                "priority",
-                2
-            ]
-        ]
-    },
-    {
         "nid": "Divine_Fang_Ultra",
         "name": "Divine Fang",
         "desc": "If unit's HP is below 50%, heal 50% of damage dealt.",
@@ -29510,318 +29842,6 @@
             [
                 "resist",
                 6
-            ]
-        ]
-    },
-    {
-        "nid": "Panic_Ploy_T1",
-        "name": "Panic Ploy",
-        "desc": "If user's HP > (foe's HP -5), convert foe's bonus into penalty for the entire combat.",
-        "icon_nid": "CustomSkill",
-        "icon_index": [
-            4,
-            2
-        ],
-        "components": [
-            [
-                "class_skill",
-                null
-            ],
-            [
-                "slotc_skill",
-                null
-            ],
-            [
-                "priority",
-                0
-            ],
-            [
-                "combat_condition",
-                "(unit.get_hp() > (target.get_hp()) - 5)"
-            ],
-            [
-                "event_before_combat",
-                "Global PanicPloySkill"
-            ],
-            [
-                "event_after_combat",
-                "Global PanicPloySkill2"
-            ],
-            [
-                "self_nihil",
-                [
-                    "Atk_Spd_Bond_T4",
-                    "Atk_Def_Bond_T4",
-                    "Atk_Res_Bond_T4",
-                    "Def_Res_Bond_T4",
-                    "Slick_Fighter_T1",
-                    "Slick_Fighter_T2",
-                    "Slick_Fighter_T3"
-                ]
-            ]
-        ]
-    },
-    {
-        "nid": "Panic_Ploy_T2",
-        "name": "Panic Ploy",
-        "desc": "If user's HP > (foe's HP -10), convert foe's bonus into penalty for the entire combat.",
-        "icon_nid": "CustomSkill",
-        "icon_index": [
-            4,
-            2
-        ],
-        "components": [
-            [
-                "class_skill",
-                null
-            ],
-            [
-                "slotc_skill",
-                null
-            ],
-            [
-                "priority",
-                1
-            ],
-            [
-                "combat_condition",
-                "(unit.get_hp() > (target.get_hp()) - 10)"
-            ],
-            [
-                "event_before_combat",
-                "Global PanicPloySkill"
-            ],
-            [
-                "event_after_combat",
-                "Global PanicPloySkill2"
-            ],
-            [
-                "self_nihil",
-                [
-                    "Atk_Spd_Bond_T4",
-                    "Atk_Def_Bond_T4",
-                    "Atk_Res_Bond_T4",
-                    "Def_Res_Bond_T4",
-                    "Slick_Fighter_T1",
-                    "Slick_Fighter_T2",
-                    "Slick_Fighter_T3"
-                ]
-            ]
-        ]
-    },
-    {
-        "nid": "Panic_Ploy_T3",
-        "name": "Panic Ploy",
-        "desc": "If user's HP > (foe's HP -15), convert foe's bonus into penalty for the entire combat.",
-        "icon_nid": "CustomSkill",
-        "icon_index": [
-            4,
-            2
-        ],
-        "components": [
-            [
-                "class_skill",
-                null
-            ],
-            [
-                "slotc_skill",
-                null
-            ],
-            [
-                "priority",
-                2
-            ],
-            [
-                "combat_condition",
-                "(unit.get_hp() > (target.get_hp()) - 15)"
-            ],
-            [
-                "event_before_combat",
-                "Global PanicPloySkill"
-            ],
-            [
-                "event_after_combat",
-                "Global PanicPloySkill2"
-            ],
-            [
-                "self_nihil",
-                [
-                    "Atk_Spd_Bond_T4",
-                    "Atk_Def_Bond_T4",
-                    "Atk_Res_Bond_T4",
-                    "Def_Res_Bond_T4",
-                    "Slick_Fighter_T1",
-                    "Slick_Fighter_T2",
-                    "Slick_Fighter_T3"
-                ]
-            ]
-        ]
-    },
-    {
-        "nid": "Stall_Ploy_T1",
-        "name": "Stall Ploy",
-        "desc": "If user's Spd > (foe's Spd -5), restrict foe's movement to 1 for 1 turn.",
-        "icon_nid": "CustomSkill",
-        "icon_index": [
-            5,
-            2
-        ],
-        "components": [
-            [
-                "class_skill",
-                null
-            ],
-            [
-                "slotc_skill",
-                null
-            ],
-            [
-                "priority",
-                0
-            ],
-            [
-                "combat_condition",
-                "(unit.get_stat('SPD') > (target.get_stat('SPD')) - 5)"
-            ],
-            [
-                "event_after_combat",
-                "Global StallPloySkill"
-            ],
-            [
-                "give_status_after_combat",
-                "Stall_Ploy_Effect"
-            ],
-            [
-                "self_nihil",
-                [
-                    "Atk_Spd_Bond_T4",
-                    "Atk_Def_Bond_T4",
-                    "Atk_Res_Bond_T4",
-                    "Def_Res_Bond_T4",
-                    "Slick_Fighter_T1",
-                    "Slick_Fighter_T2",
-                    "Slick_Fighter_T3"
-                ]
-            ]
-        ]
-    },
-    {
-        "nid": "Stall_Ploy_T2",
-        "name": "Stall Ploy",
-        "desc": "If user's Spd > (foe's Spd -10), restrict foe's movement to 1 for 1 turn.",
-        "icon_nid": "CustomSkill",
-        "icon_index": [
-            5,
-            2
-        ],
-        "components": [
-            [
-                "class_skill",
-                null
-            ],
-            [
-                "slotc_skill",
-                null
-            ],
-            [
-                "priority",
-                1
-            ],
-            [
-                "combat_condition",
-                "(unit.get_stat('SPD') > (target.get_stat('SPD')) - 10)"
-            ],
-            [
-                "event_after_combat",
-                "Global StallPloySkill"
-            ],
-            [
-                "give_status_after_combat",
-                "Stall_Ploy_Effect"
-            ],
-            [
-                "self_nihil",
-                [
-                    "Atk_Spd_Bond_T4",
-                    "Atk_Def_Bond_T4",
-                    "Atk_Res_Bond_T4",
-                    "Def_Res_Bond_T4",
-                    "Slick_Fighter_T1",
-                    "Slick_Fighter_T2",
-                    "Slick_Fighter_T3"
-                ]
-            ]
-        ]
-    },
-    {
-        "nid": "Stall_Ploy_T3",
-        "name": "Stall Ploy",
-        "desc": "If user's Spd > (foe's Spd -15), restrict foe's movement to 1 for 1 turn.",
-        "icon_nid": "CustomSkill",
-        "icon_index": [
-            5,
-            2
-        ],
-        "components": [
-            [
-                "class_skill",
-                null
-            ],
-            [
-                "slotc_skill",
-                null
-            ],
-            [
-                "priority",
-                2
-            ],
-            [
-                "combat_condition",
-                "(unit.get_stat('SPD') > (target.get_stat('SPD')) - 15)"
-            ],
-            [
-                "event_after_combat",
-                "Global StallPloySkill"
-            ],
-            [
-                "give_status_after_combat",
-                "Stall_Ploy_Effect"
-            ],
-            [
-                "self_nihil",
-                [
-                    "Atk_Spd_Bond_T4",
-                    "Atk_Def_Bond_T4",
-                    "Atk_Res_Bond_T4",
-                    "Def_Res_Bond_T4",
-                    "Slick_Fighter_T1",
-                    "Slick_Fighter_T2",
-                    "Slick_Fighter_T3"
-                ]
-            ]
-        ]
-    },
-    {
-        "nid": "Stall_Ploy_Effect",
-        "name": "Stall Ploy",
-        "desc": "Movement was restricted to 1 for 1 turn.",
-        "icon_nid": "CustomSkill",
-        "icon_index": [
-            5,
-            2
-        ],
-        "components": [
-            [
-                "lost_on_end_chapter",
-                null
-            ],
-            [
-                "event_on_remove",
-                "Global StallPloySkill2"
-            ],
-            [
-                "lost_on_endstep",
-                null
             ]
         ]
     },

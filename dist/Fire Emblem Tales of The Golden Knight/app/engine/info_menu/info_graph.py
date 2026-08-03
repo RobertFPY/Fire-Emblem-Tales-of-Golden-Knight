@@ -7,6 +7,7 @@ from app.constants import TILEHEIGHT, WINHEIGHT
 from app.engine import engine, help_menu, menus
 from app.engine.dialog import DialogState
 from app.engine.graphics.text.text_renderer import render_text
+from app.engine.performance import RUNTIME_PROFILER
 from app.utilities.enums import HAlignment
 
 info_states = ('personal_data', 'equipment', 'support_skills', 'skills', 'notes', 'spellbook')
@@ -233,7 +234,13 @@ class InfoGraph():
         for bb in self.registry[self.current_state]:
             if bb.aabb[0] <= x < bb.aabb[0] + bb.aabb[2] and \
                     bb.aabb[1] <= y < bb.aabb[1] + bb.aabb[3]:
-                self.current_bb = bb
+                    self.current_bb = bb
+
+    def update(self):
+        """Advance the selected hand cursor and help text once per game step."""
+        if self.current_bb:
+            self.cursor.update()
+            self.current_bb.help_box.update()
 
     def box_at_top(self, pos: tuple[int, int]) -> bool:
         """
@@ -292,10 +299,14 @@ class InfoGraph():
                 box_at_top = self.box_at_top(pos)
 
             cursor_pos = (max(0, self.current_bb.aabb[0] - 4), self.current_bb.aabb[1])
-            self.cursor.update()
-            self.cursor.draw(surf, *cursor_pos)
+            with RUNTIME_PROFILER.section('info_graph_cursor'):
+                self.cursor.draw(surf, *cursor_pos)
 
-            self.current_bb.help_box.draw(surf, pos, right)
+            help_box = self.current_bb.help_box
+            dialog_stage = 'info_graph_dialog_%s' % type(help_box).__name__
+            with RUNTIME_PROFILER.section('info_graph_dialog'):
+                with RUNTIME_PROFILER.section(dialog_stage):
+                    help_box.draw(surf, pos, right)
             if self.current_bb.is_multiple() and len(self.current_bb._help_box) > 1:
                 # If the help_box has no dlg, then we don't need to wait for it to transition in.
                 if not self.current_bb.help_box.dlg or \

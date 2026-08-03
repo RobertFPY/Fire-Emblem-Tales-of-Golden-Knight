@@ -162,6 +162,7 @@ class MockEvent(Event):
         self.should_update = {name: to_update for name, to_update in self.should_update.items() if not to_update(self.do_skip)}
 
         self._update_state(dialog_log=False)
+        self._update_text_boxes()
         self._update_transition()
 
     def draw(self, surf):

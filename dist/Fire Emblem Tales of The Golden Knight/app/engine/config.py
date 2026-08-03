@@ -6,6 +6,7 @@ from pathlib import Path
 from pathlib import Path
 
 from app.utilities import str_utils
+from app.utilities.user_data import save_path
 
 FAST_FORWARD_SPEEDS = tuple(range(200, 801, 100))
 DEFAULT_FAST_FORWARD_SPEED = 300
@@ -69,7 +70,7 @@ def read_config_file():
                 config[split_line[0]] = split_line[1]
 
     try:
-        parse_ini('saves/config.ini')
+        parse_ini(save_path('config.ini'))
     except OSError:
         if os.path.exists('data/config.ini'):
             parse_ini('data/config.ini')
@@ -123,11 +124,11 @@ def save_config(cfg: OrderedDict, path: Path):
             fp.write('%s=%s\n' % (k, v))
 
 def save_settings():
-    save_config(SETTINGS, 'saves/config.ini')
+    save_config(SETTINGS, save_path('config.ini'))
 
 def save_debug_commands(commands):
     try:
-        with open('saves/debug_commands.txt', 'w') as fp:
+        with open(save_path('debug_commands.txt'), 'w') as fp:
             write_out = '\n'.join(commands)
             fp.write(write_out)
     except OSError as e:
@@ -135,8 +136,9 @@ def save_debug_commands(commands):
 
 def get_debug_commands() -> list:
     commands = []
-    if os.path.exists('saves/debug_commands.txt'):
-        with open('saves/debug_commands.txt', 'r') as fp:
+    debug_commands_path = save_path('debug_commands.txt')
+    if os.path.exists(debug_commands_path):
+        with open(debug_commands_path, 'r') as fp:
             for line in fp.readlines():
                 commands.append(line.strip())
     return commands

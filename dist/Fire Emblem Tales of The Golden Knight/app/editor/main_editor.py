@@ -13,6 +13,9 @@ from app import autoupdate, dark_theme
 from app.utilities import file_utils
 
 from app.editor.file_manager.project_builder.project_builder import LTProjectBuilder
+from app.editor.file_manager.android_builder.android_build_dialog import (
+    AndroidBuildDialog,
+)
 from app.editor.font_editor.font_tab import FontDatabase
 from app.editor.settings.preferences_tabbed import TabbedPreferencesDialog
 from app.editor.settings import MainSettingsController
@@ -213,6 +216,16 @@ class MainEditor(QMainWindow):
         if not file_utils.Pltfm.windows():
             self.build_project.setEnabled(False)
             self.build_project.setToolTip("Building is only supported on Windows.")
+        self.build_android_apk_act = QAction(
+            "Build Android APK...",
+            self,
+            triggered=self.build_android_apk,
+        )
+        if not file_utils.Pltfm.windows():
+            self.build_android_apk_act.setEnabled(False)
+            self.build_android_apk_act.setToolTip(
+                "Android APK building currently requires Windows and WSL2."
+            )
 
         self.preferences_act = QAction(
             _("&Preferences..."), self, triggered=self.edit_preferences)
@@ -309,6 +322,7 @@ class MainEditor(QMainWindow):
         file_menu.addAction(self.dump_script)
         if not is_editor_engine_built_version():
             file_menu.addAction(self.build_project)
+            file_menu.addAction(self.build_android_apk_act)
         file_menu.addSeparator()
         file_menu.addAction(self.quit_act)
 
@@ -373,6 +387,10 @@ class MainEditor(QMainWindow):
         self.test_button_action.setDefaultWidget(self.test_button)
 
         # self.toolbar.addToolButton(self.test_button)
+
+    def build_android_apk(self):
+        dialog = AndroidBuildDialog(self.project_save_load_handler, self)
+        dialog.exec_()
 
     def recreate_toolbar(self):
         self.toolbar.clear()

@@ -11,6 +11,7 @@ from app.engine import (background, combat_calcs, engine, equations, gui,
                         help_menu, icons, image_mods, item_funcs, item_system,
                         skill_system, text_funcs, unit_funcs)
 from app.engine.fluid_scroll import FluidScroll
+from app.engine.android_runtime import is_android_render_optimization_enabled
 from app.engine.game_menus.icon_options import BasicItemOption, BasicCostumeOption
 from app.engine.game_menus.uses_display_config import ItemOptionModes
 from app.engine.game_state import game
@@ -20,6 +21,7 @@ from app.engine.info_menu.info_graph import InfoGraph, info_states
 from app.engine.info_menu.info_menu_portrait import InfoMenuPortrait
 from app.engine.input_manager import get_input_manager
 from app.engine.objects.unit import UnitObject
+from app.engine.performance import RUNTIME_PROFILER
 from app.engine.sound import get_sound_thread
 from app.engine.sprites import SPRITES
 from app.engine.state import State
@@ -143,6 +145,8 @@ class InfoMenuState(State):
         self.info_graph.clear(keep_last_aabb=keep_last_info_graph_aabb)
         self.portrait_surf = None
         self.current_portrait = None
+        self._android_portrait_cache = None
+        self._android_portrait_cache_key = None
 
         self.personal_data_surf: engine.Surface = None
         self.growths_surf: engine.Surface = None
@@ -387,6 +391,8 @@ class InfoMenuState(State):
             self.info_graph.handle_mouse(mouse_position)
 
     def update(self):
+        if self.info_flag:
+            self.info_graph.update()
         # Up and Down
         if self.next_unit:
             self.transition_counter += 1
@@ -464,28 +470,34 @@ class InfoMenuState(State):
                     self.transition_counter = 0
 
     def draw(self, surf):
-        if self.bg:
-            self.bg.draw(surf)
-        else:
-            # info menu shouldn't be transparent
-            surf.blit(SPRITES.get('bg_black'), (0, 0))
+        with RUNTIME_PROFILER.section('info_background'):
+            if self.bg:
+                self.bg.draw(surf)
+            else:
+                # info menu shouldn't be transparent
+                surf.blit(SPRITES.get('bg_black'), (0, 0))
 
         # Image flashy thing at the top of the InfoMenu
-        num_frames = 8
-        # 8 frames long, 8 different frames
-        blend_perc = abs(num_frames - ((engine.get_time()/134) % (num_frames * 2))) / float(num_frames)
-        sprite = SPRITES.get('info_menu_flash')
-        im = image_mods.make_translucent_blend(sprite, 128. * blend_perc)
-        surf.blit(im, (98, 0), None, engine.BLEND_RGB_ADD)
+        with RUNTIME_PROFILER.section('info_flash'):
+            num_frames = 8
+            # 8 frames long, 8 different frames
+            blend_perc = abs(num_frames - ((engine.get_time()/134) % (num_frames * 2))) / float(num_frames)
+            sprite = SPRITES.get('info_menu_flash')
+            im = image_mods.make_translucent_blend(sprite, 128. * blend_perc)
+            surf.blit(im, (98, 0), None, engine.BLEND_RGB_ADD)
 
-        self.draw_portrait(surf)
-        self.draw_slide(surf)
+        with RUNTIME_PROFILER.section('info_portrait'):
+            self.draw_portrait(surf)
+        with RUNTIME_PROFILER.section('info_slide'):
+            self.draw_slide(surf)
 
         if self.info_graph.current_bb:
-            self.info_graph.draw(surf)
+            with RUNTIME_PROFILER.section('info_graph'):
+                self.info_graph.draw(surf)
 
         if not self.transition:
-            self.mouse_indicator.draw(surf)
+            with RUNTIME_PROFILER.section('info_mouse'):
+                self.mouse_indicator.draw(surf)
 
         return surf
 
@@ -493,7 +505,11 @@ class InfoMenuState(State):
         # Only create if we don't have one in memory
         if not self.portrait_surf:
             self.portrait_surf = self.create_portrait_section()
-        portrait_surf = self.portrait_surf.copy()
+        steady = not self.transparency and not self.scroll_offset_y
+        if steady:
+            portrait_surf = None
+        else:
+            portrait_surf = self.portrait_surf.copy()
 
         # If no portrait for this unit, either create one or default to class card using icons.get_portrait
         if not self.current_portrait:
@@ -507,14 +523,36 @@ class InfoMenuState(State):
             self.current_portrait.update()
             im = self.current_portrait.create_image()
             offset = self.current_portrait.portrait.get_info_coord()
+        if steady and not im:
+            # Class-card fallback may deliberately return no portrait image;
+            # retain the static left panel in that case.
+            surf.blit(self.portrait_surf, (0, 0))
+
         # Draw portrait onto the portrait surf
         if im:
             im_surf = engine.subsurface(im, (*offset, INFO_PORTRAIT_WIDTH, INFO_PORTRAIT_HEIGHT))
-            portrait_surf.blit(im_surf, (8 + (INFO_PORTRAIT_WIDTH - im_surf.get_width()) // 2,
-                                         8 + (INFO_PORTRAIT_HEIGHT- im_surf.get_height())// 2))
+            portrait_pos = (
+                8 + (INFO_PORTRAIT_WIDTH - im_surf.get_width()) // 2,
+                8 + (INFO_PORTRAIT_HEIGHT - im_surf.get_height()) // 2,
+            )
+            if steady:
+                if is_android_render_optimization_enabled():
+                    cache_key = (id(self.portrait_surf), id(im), portrait_pos)
+                    if cache_key != getattr(self, '_android_portrait_cache_key', None):
+                        self._android_portrait_cache = self.portrait_surf.copy()
+                        self._android_portrait_cache.blit(im_surf, portrait_pos)
+                        self._android_portrait_cache_key = cache_key
+                    surf.blit(self._android_portrait_cache, (0, 0))
+                else:
+                    surf.blit(self.portrait_surf, (0, 0))
+                    surf.blit(im_surf, portrait_pos)
+            else:
+                portrait_surf.blit(im_surf, portrait_pos)
 
         # Stick it on the surface
-        if self.transparency:
+        if steady:
+            pass
+        elif self.transparency:
             im = image_mods.make_translucent(portrait_surf, self.transparency)
             surf.blit(im, (0, self.scroll_offset_y))
         else:
@@ -522,7 +560,7 @@ class InfoMenuState(State):
 
         # Blit the unit's active/focus map sprite
         if not self.transparency:
-            active_sprite = self.unit.sprite.create_image('active')
+            active_sprite = self.unit.sprite.create_image('active', copy=False)
             x_pos = 81 - active_sprite.get_width()//2
             y_pos = WINHEIGHT - 61
             surf.blit(active_sprite, (x_pos, y_pos + self.scroll_offset_y))
@@ -622,25 +660,38 @@ class InfoMenuState(State):
         self.left_arrow.draw(surf)
         self.right_arrow.draw(surf)
 
-    def draw_slide(self, surf):
-        top_surf = engine.create_surface((WINWIDTH, WINHEIGHT), transparent=True)
-        main_surf = engine.copy_surface(top_surf)
-
+    def _draw_slide_header(self, surf):
         # Blit title of menu
-        top_surf.blit(SPRITES.get('info_title_background'), (112, 8))
+        surf.blit(SPRITES.get('info_title_background'), (112, 8))
         if self.logo:
             self.logo.update()
-            self.logo.draw(top_surf)
+            self.logo.draw(surf)
         # Blit page numbers
         states = self.get_available_states()
         num_states = len(states)
         current_index = states.index(self.state) if self.state in states else 0
         page = str(current_index + 1) + '/' + str(num_states)
         typeface = 'number_small4' if 'number_small4' in FONT else 'small'
-        render_text(top_surf, [typeface], [page], [], (236, 13), HAlignment.RIGHT)
+        render_text(surf, [typeface], [page], [], (236, 13), HAlignment.RIGHT)
 
         if num_states > 1:
-            self.draw_top_arrows(top_surf)
+            self.draw_top_arrows(surf)
+
+    def draw_slide(self, surf):
+        steady = (
+            not self.transparency and not self.scroll_offset_x
+            and not self.scroll_offset_y
+        )
+        if steady:
+            # The background and portrait have already refreshed the final
+            # frame. Draw cached page pieces directly onto it. This avoids two
+            # full-screen SRCALPHA surfaces and their alpha blits every frame.
+            main_surf = surf
+            top_surf = None
+        else:
+            top_surf = engine.create_surface((WINWIDTH, WINHEIGHT), transparent=True)
+            main_surf = engine.copy_surface(top_surf)
+            self._draw_slide_header(top_surf)
 
         if self.state == 'personal_data':
             if self.growth_flag:
@@ -650,7 +701,8 @@ class InfoMenuState(State):
             else:
                 if not self.personal_data_surf:
                     self.personal_data_surf = self.create_personal_data_surf()
-                self.draw_stat_surf(self.personal_data_surf)
+                with RUNTIME_PROFILER.section('info_stats'):
+                    self.draw_stat_surf(self.personal_data_surf)
                 self.draw_personal_data_surf(main_surf)
             if DB.constants.value('fatigue') and self.unit.team == 'player' and \
                     game.game_vars.get('_fatigue'):
@@ -691,6 +743,11 @@ class InfoMenuState(State):
             if not self.spellbook_surf:
                 self.spellbook_surf = self.create_spellbook_surf()
             self.draw_spellbook_surf(main_surf)
+
+        if steady:
+            # Header is the topmost layer in the established composition order.
+            self._draw_slide_header(surf)
+            return
 
         # Now put it in the right place
         offset_x = max(96, 96 - self.scroll_offset_x)

@@ -27,6 +27,8 @@ from app.engine.selection_helper import SelectionHelper
 from app.engine.abilities import ABILITIES, PRIMARY_ABILITIES, OTHER_ABILITIES, TradeAbility, SupplyAbility
 from app.engine.input_manager import get_input_manager
 from app.engine.fluid_scroll import FluidScroll
+from app.engine.android_runtime import is_android_runtime
+from app.engine.performance import RUNTIME_PROFILER
 import threading
 
 import logging
@@ -37,6 +39,12 @@ class LoadingState(State):
 
     # For A E S T H E T I C S
     duration = 1000  # How long to wait after we load in everything to actually move to the turn_change state
+
+    @staticmethod
+    def _flush_and_load_songs(sound_controller, level_songs) -> None:
+        sound_controller.flush()
+        if level_songs:
+            sound_controller.load_songs(level_songs)
 
     def start(self):
         logging.debug("Loading state...")
@@ -50,15 +58,14 @@ class LoadingState(State):
         # it didn't make sense that we originally tried to persist
         # bgm while we transitioned, which led to annoying stutters
         # it had no front-facing advantage for the player, afaik
-        get_sound_thread().clear()
-        # unload used assets
-        # unload music
-        get_sound_thread().flush()
-        get_sound_thread().set_music_volume(cf.SETTINGS['music_volume'])
-        get_sound_thread().set_sfx_volume(cf.SETTINGS['sound_volume'])
+        sound_controller = get_sound_thread()
+        sound_controller.clear()
+        sound_controller.set_music_volume(cf.SETTINGS['music_volume'])
+        sound_controller.set_sfx_volume(cf.SETTINGS['sound_volume'])
 
         # load music used in the level
         self.level_nid = game.level_nid
+        level_songs = set()
         if game.level:
             logging.debug("Loading music for level %s" % self.level_nid)
             level_songs = set(game.level.music.values())
@@ -67,9 +74,22 @@ class LoadingState(State):
                 level_songs.add(music_command.parameters.get('Music'))
             for music_command in inspector.find_all_calls_of_command(event_commands.ChangeMusic(), self.level_nid).values():
                 level_songs.add(music_command.parameters.get('Music'))
-            loading_music_thread = threading.Thread(target=get_sound_thread().load_songs, args=[level_songs])
+        if is_android_runtime():
+            # Releasing cached pygame Sound objects can take over 100 ms on
+            # Android. Do it in the same worker that preloads the next songs.
+            loading_music_thread = threading.Thread(
+                target=self._flush_and_load_songs,
+                args=(sound_controller, level_songs),
+            )
             loading_music_thread.start()
             self.loading_threads.append(loading_music_thread)
+        else:
+            sound_controller.flush()
+            if level_songs:
+                loading_music_thread = threading.Thread(
+                    target=sound_controller.load_songs, args=[level_songs])
+                loading_music_thread.start()
+                self.loading_threads.append(loading_music_thread)
 
     def update(self):
         if not self.completed_time and not any([thread.is_alive() for thread in self.loading_threads]):
@@ -205,7 +225,8 @@ class PhaseChangeState(MapState):
             action.do(action.ChangeFatigue(unit, -unit.get_fatigue()))
 
     def begin(self):
-        self.save_state()
+        with RUNTIME_PROFILER.section('phase_change.save_snapshot'):
+            self.save_state()
         logging.info("Phase Change Start")
         # These are done here instead of in turnchange because
         # introScript and other event scripts will have to go on the stack
@@ -215,13 +236,16 @@ class PhaseChangeState(MapState):
 
         # we want to skip aesthetics if we're in free roam mode though
         if not self.is_roam():
-            phase.fade_out_phase_music()
-            game.phase.slide_in()
+            with RUNTIME_PROFILER.section('phase_change.fade_out_music'):
+                phase.fade_out_phase_music()
+            with RUNTIME_PROFILER.section('phase_change.transition_setup'):
+                game.phase.slide_in()
         game.cursor.hide()
         action.do(action.LockTurnwheel(game.phase.get_current() != 'player'))
         if DB.constants.value('fatigue') and DB.constants.value('reset_fatigue') and game.turncount == 1 and game.phase.get_current() == 'player':
             self.refresh_fatigue()
-        action.do(action.ResetAll([unit for unit in game.units if not unit.dead]))
+        with RUNTIME_PROFILER.section('phase_change.reset_units'):
+            action.do(action.ResetAll([unit for unit in game.units if not unit.dead]))
 
         if DB.constants.value('initiative'):
             unit = game.initiative.get_current_unit()
@@ -247,7 +271,9 @@ class PhaseChangeState(MapState):
         logging.info("Phase Change End")
         if self.is_roam():
             return
-        phase.fade_in_phase_music(at_turn_change=True)
+        with RUNTIME_PROFILER.section('phase_change.resolve_next_music'):
+            with RUNTIME_PROFILER.section('phase_change.music_fade_in'):
+                phase.fade_in_phase_music(at_turn_change=True)
 
     def finish(self):
         if game.turncount == 1 and game.phase.get_current() == 'player':
@@ -561,7 +587,11 @@ class OptionMenuState(MapState):
         info_desc.append('Load a saved game.')
         ignore.append(not any(save_slot.kind for save_slot in save.SAVE_SLOTS))
 
-        if cf.SETTINGS['fullscreen']:
+        if is_android_runtime():
+            options.append('Restart Game')
+            info_desc.append('Return to the game title screen. Unsaved progress is lost.')
+            ignore.append(False)
+        elif cf.SETTINGS['fullscreen']:
             options.append('Quit Game')
             info_desc.append('Quit_Game_desc')
             ignore.append(False)
@@ -669,7 +699,7 @@ class OptionMenuState(MapState):
                 game.state.change('transition_to')
             elif selection == 'Load':
                 game.state.change('in_chapter_load')
-            elif selection == 'Quit Game':
+            elif selection in ('Quit Game', 'Restart Game'):
                 game.memory['option_owner'] = selection
                 game.memory['option_menu'] = self.menu
                 game.state.change('option_child')
@@ -762,6 +792,10 @@ class OptionChildState(State):
                     suspend()
                 elif self.menu.owner == "Quit Game":
                     engine.fast_quit = True
+                elif self.menu.owner == 'Restart Game':
+                    from app.engine.runtime_reset import queue_return_to_title
+                    queue_return_to_title(game, direct_to_title_main=True)
+                    return 'repeat'
                 elif self.menu.owner == 'Save':
                     game.state.back()
                     battle_save()
@@ -2953,15 +2987,19 @@ class CombatState(MapState):
 
     def draw(self, surf):
         if self.is_animation_combat:
-            if self.combat.viewbox:
-                viewbox = self.combat.viewbox
-                viewbox_bg = self.fuzz_background.copy()
-                if viewbox[2] > 0:  # Width
-                    viewbox_bg.fill((0, 0, 0, 0), viewbox)
-                surf = super().draw(surf, culled_rect=viewbox)
-                surf.blit(viewbox_bg, (0, 0))
-            else:
-                surf = super().draw(surf)
+            if self.combat.map_underlay_visible():
+                if self.combat.viewbox:
+                    viewbox = self.combat.viewbox
+                    with RUNTIME_PROFILER.section('combat_map_underlay'):
+                        surf = super().draw(surf, culled_rect=viewbox)
+                    with RUNTIME_PROFILER.section('combat_fuzz_overlay'):
+                        viewbox_bg = self.fuzz_background.copy()
+                        if viewbox[2] > 0:  # Width
+                            viewbox_bg.fill((0, 0, 0, 0), viewbox)
+                        surf.blit(viewbox_bg, (0, 0))
+                else:
+                    with RUNTIME_PROFILER.section('combat_map_underlay'):
+                        surf = super().draw(surf)
         else:
             surf = super().draw(surf)
 
